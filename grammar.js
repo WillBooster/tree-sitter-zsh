@@ -1201,6 +1201,14 @@ module.exports = grammar({
         )
       ),
 
+    _glob_suffix: ($) =>
+      prec.right(
+        choice(
+          seq(field('qualifier', $.zsh_glob_qualifier), optional(field('modifier', $.zsh_glob_modifier))),
+          field('modifier', $.zsh_glob_modifier)
+        )
+      ),
+
     glob_pattern: ($) =>
       prec.dynamic(
         -1,
@@ -1211,35 +1219,12 @@ module.exports = grammar({
               field('pattern', $._glob_innards),
 
               repeat(seq(field('flags', $.zsh_extended_glob_flags), field('pattern', choice($._glob_innards, $.word)))),
-              optional(
-                choice(
-                  prec.right(field('qualifier', $.zsh_glob_qualifier)),
-                  prec.right(field('modifier', $.zsh_glob_modifier)),
-                  seq(
-                    prec.right(field('qualifier', $.zsh_glob_qualifier)),
-                    prec.right(field('modifier', $.zsh_glob_modifier))
-                  )
-                )
-              )
+              optional($._glob_suffix)
             ),
 
             seq(field('flags', $.zsh_extended_glob_flags), field('pattern', choice($.variable_ref, $.expansion))),
 
-            prec(
-              1,
-              seq(
-                optional(field('flags', $.zsh_extended_glob_flags)),
-                field('pattern', $.word),
-                choice(
-                  prec.right(field('qualifier', $.zsh_glob_qualifier)),
-                  prec.right(field('modifier', $.zsh_glob_modifier)),
-                  seq(
-                    prec.right(field('qualifier', $.zsh_glob_qualifier)),
-                    prec.right(field('modifier', $.zsh_glob_modifier))
-                  )
-                )
-              )
-            )
+            prec(1, seq(optional(field('flags', $.zsh_extended_glob_flags)), field('pattern', $.word), $._glob_suffix))
           )
         )
       ),

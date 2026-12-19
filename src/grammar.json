@@ -7948,6 +7948,52 @@
         ]
       }
     },
+    "_glob_suffix": {
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "qualifier",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "zsh_glob_qualifier"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "modifier",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "zsh_glob_modifier"
+                    }
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "FIELD",
+            "name": "modifier",
+            "content": {
+              "type": "SYMBOL",
+              "name": "zsh_glob_modifier"
+            }
+          }
+        ]
+      }
+    },
     "glob_pattern": {
       "type": "PREC_DYNAMIC",
       "value": -1,
@@ -8021,62 +8067,8 @@
                   "type": "CHOICE",
                   "members": [
                     {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "PREC_RIGHT",
-                          "value": 0,
-                          "content": {
-                            "type": "FIELD",
-                            "name": "qualifier",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "zsh_glob_qualifier"
-                            }
-                          }
-                        },
-                        {
-                          "type": "PREC_RIGHT",
-                          "value": 0,
-                          "content": {
-                            "type": "FIELD",
-                            "name": "modifier",
-                            "content": {
-                              "type": "SYMBOL",
-                              "name": "zsh_glob_modifier"
-                            }
-                          }
-                        },
-                        {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "PREC_RIGHT",
-                              "value": 0,
-                              "content": {
-                                "type": "FIELD",
-                                "name": "qualifier",
-                                "content": {
-                                  "type": "SYMBOL",
-                                  "name": "zsh_glob_qualifier"
-                                }
-                              }
-                            },
-                            {
-                              "type": "PREC_RIGHT",
-                              "value": 0,
-                              "content": {
-                                "type": "FIELD",
-                                "name": "modifier",
-                                "content": {
-                                  "type": "SYMBOL",
-                                  "name": "zsh_glob_modifier"
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      ]
+                      "type": "SYMBOL",
+                      "name": "_glob_suffix"
                     },
                     {
                       "type": "BLANK"
@@ -8146,62 +8138,8 @@
                     }
                   },
                   {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "PREC_RIGHT",
-                        "value": 0,
-                        "content": {
-                          "type": "FIELD",
-                          "name": "qualifier",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "zsh_glob_qualifier"
-                          }
-                        }
-                      },
-                      {
-                        "type": "PREC_RIGHT",
-                        "value": 0,
-                        "content": {
-                          "type": "FIELD",
-                          "name": "modifier",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "zsh_glob_modifier"
-                          }
-                        }
-                      },
-                      {
-                        "type": "SEQ",
-                        "members": [
-                          {
-                            "type": "PREC_RIGHT",
-                            "value": 0,
-                            "content": {
-                              "type": "FIELD",
-                              "name": "qualifier",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "zsh_glob_qualifier"
-                              }
-                            }
-                          },
-                          {
-                            "type": "PREC_RIGHT",
-                            "value": 0,
-                            "content": {
-                              "type": "FIELD",
-                              "name": "modifier",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "zsh_glob_modifier"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    ]
+                    "type": "SYMBOL",
+                    "name": "_glob_suffix"
                   }
                 ]
               }
