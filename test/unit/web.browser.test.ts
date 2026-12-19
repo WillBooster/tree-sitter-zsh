@@ -3,13 +3,20 @@ import { Language, Parser } from '@willbooster/web-tree-sitter';
 import runtimeUrl from '@willbooster/web-tree-sitter/web-tree-sitter.wasm?url';
 import { expect, test } from 'vitest';
 
-import bashUrl from '../../tree-sitter-bash.wasm?url';
+import zshUrl from '../../tree-sitter-zsh.wasm?url';
 
-test('parses in a browser, loading the Wasm files over HTTP', async () => {
+test('loads the Wasm grammar over HTTP and parses Zsh expansion flags', async () => {
   await Parser.init({ locateFile: () => runtimeUrl });
-  const parser = new Parser();
-  parser.setLanguage(await Language.load(bashUrl));
-  expect(parser.parse('echo hi\n')?.rootNode.toString()).toBe(
-    '(program (command name: (command_name (word)) argument: (word)))'
-  );
+  const parser = new Parser().setLanguage(await Language.load(zshUrl));
+  try {
+    const tree = parser.parse('print ${(q)path}\n');
+    try {
+      expect(tree?.rootNode.hasError).toBe(false);
+      expect(tree?.rootNode.descendantsOfType('expansion_flags').map((node) => node.text)).toEqual(['(q)']);
+    } finally {
+      tree?.delete();
+    }
+  } finally {
+    parser.delete();
+  }
 });

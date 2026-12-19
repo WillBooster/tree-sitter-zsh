@@ -1,14 +1,65 @@
 # @willbooster/tree-sitter-zsh
 
 [![Test](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml)
-[![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
 [![wbfy](https://img.shields.io/badge/wbfy-22.10.8-1e90ff.svg)](https://github.com/WillBooster/shared/tree/main/packages/wbfy)
 
-Zsh grammar for [Tree-sitter](https://github.com/tree-sitter/tree-sitter), under development.
-This repository starts from [WillBooster/tree-sitter-bash](https://github.com/WillBooster/tree-sitter-bash),
-a fork of [tree-sitter/tree-sitter-bash](https://github.com/tree-sitter/tree-sitter-bash).
-The Zsh port builds on [georgeharker/tree-sitter-zsh](https://github.com/georgeharker/tree-sitter-zsh).
-We are grateful to the authors and contributors of all three projects.
-This is an independent WillBooster project, unaffiliated with the upstream maintainers.
+Zsh grammar for [Tree-sitter](https://github.com/tree-sitter/tree-sitter). The grammar and external scanner
+are adapted from [georgeharker/tree-sitter-zsh](https://github.com/georgeharker/tree-sitter-zsh/tree/77eee01fa3226133e7ae49c2297de558ebb75df0).
+This repository inherits its build and validation tools from
+[WillBooster/tree-sitter-bash](https://github.com/WillBooster/tree-sitter-bash), a fork of
+[tree-sitter/tree-sitter-bash](https://github.com/tree-sitter/tree-sitter-bash).
 
-The initial checkout contains the Bash parser as a development baseline. It is not published to npm.
+We are grateful to Max Brunsfeld, Amaan Qureshi, George Harker and the other contributors to these projects.
+This is an independent WillBooster adaptation. It is not an official release of those projects.
+The upstream [MIT license](LICENSE) applies.
+
+## Scope
+
+The parser reads a complete Zsh source file. It recognizes constructs such as nested parameter expansions,
+glob qualifiers, anonymous functions with arguments and short loops. It does not run the script, expand aliases
+or track the effects of `setopt` at runtime.
+
+We prioritize correct trees for open-source scripts pinned in [script/parse-examples](script/parse-examples),
+then a small WebAssembly build and fast parsing. The [known failures](script/known-failures.txt) list files
+that produce `ERROR` or `MISSING` nodes. A clean parse can still have the wrong structure. When reporting
+a problem, include the repository, commit, file, line and license of an example where it occurs.
+
+## Use the local build
+
+Run these commands from the repository root.
+
+```sh
+mise install
+bun install --frozen-lockfile
+bun run build-wasm
+```
+
+The Wasm module requires the WillBooster runtime. Run this example from the repository root in Node.js or Bun.
+
+```js
+import { Language, Parser } from '@willbooster/web-tree-sitter';
+
+await Parser.init();
+const parser = new Parser();
+try {
+  parser.setLanguage(await Language.load('tree-sitter-zsh.wasm'));
+  const tree = parser.parse('print -r -- "${(q)file}" **/*.log(.om[1,5])\n');
+  try {
+    console.log(tree.rootNode.toString());
+  } finally {
+    tree.delete();
+  }
+} finally {
+  parser.delete();
+}
+```
+
+For browsers, pass the runtime URL to `Parser.init({ locateFile: () => runtimeUrl })` and the grammar URL
+to `Language.load`. In Cloudflare Workers, import both Wasm modules at build time as in the
+[Worker example](test/fixtures/worker/index.js).
+
+## Development
+
+See [parser generation and validation](docs/development.md) and the Zsh manuals on
+[shell grammar](https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html) and
+[expansion](https://zsh.sourceforge.io/Doc/Release/Expansion.html).

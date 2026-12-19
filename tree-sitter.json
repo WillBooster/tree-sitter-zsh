@@ -1,26 +1,26 @@
 {
   "grammars": [
     {
-      "name": "bash",
-      "camelcase": "Bash",
-      "scope": "source.bash",
+      "name": "zsh",
+      "camelcase": "Zsh",
+      "scope": "source.zsh",
       "path": ".",
-      "file-types": ["sh", "bash", ".bashrc", ".bash_profile", "ebuild", "eclass"],
-      "injection-regex": "^(shell|bash|sh)$",
-      "first-line-regex": "^#!.*\\b(sh|bash|dash)\\b.*$"
+      "file-types": ["zsh", ".zshrc", ".zprofile", ".zshenv", ".zlogin", ".zlogout"],
+      "injection-regex": "^(shell|zsh)$",
+      "first-line-regex": "^#!.*\\bzsh\\b.*$"
     }
   ],
   "metadata": {
-    "version": "0.25.1",
+    "version": "0.0.0",
     "license": "MIT",
-    "description": "Bash grammar for tree-sitter",
+    "description": "Zsh grammar for tree-sitter",
     "authors": [
       {
         "name": "WillBooster Inc."
       }
     ],
     "links": {
-      "repository": "https://github.com/WillBooster/tree-sitter-bash"
+      "repository": "https://github.com/WillBooster/tree-sitter-zsh"
     }
   }
 }
