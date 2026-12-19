@@ -1,17 +1,18 @@
 {
-  "name": "@willbooster/tree-sitter-bash",
+  "name": "@willbooster/tree-sitter-zsh",
   "version": "0.0.0-semantically-released",
-  "description": "Bash grammar for tree-sitter",
+  "private": true,
+  "description": "Zsh grammar for tree-sitter",
   "keywords": [
-    "bash",
     "parsing",
-    "tree-sitter"
+    "tree-sitter",
+    "zsh"
   ],
   "license": "MIT",
   "author": "WillBooster Inc.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WillBooster/tree-sitter-bash.git"
+    "url": "git+https://github.com/WillBooster/tree-sitter-zsh.git"
   },
   "files": [
     "grammar.js",
