@@ -1,6 +1,8 @@
 # @willbooster/tree-sitter-zsh
 
+[![npm version](https://img.shields.io/npm/v/@willbooster/tree-sitter-zsh.svg)](https://www.npmjs.com/package/@willbooster/tree-sitter-zsh)
 [![Test](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml)
+[![Release](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/release.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/release.yml)
 [![wbfy](https://img.shields.io/badge/wbfy-22.10.8-1e90ff.svg)](https://github.com/WillBooster/shared/tree/main/packages/wbfy)
 
 Zsh grammar for [Tree-sitter](https://github.com/tree-sitter/tree-sitter). The grammar and external scanner
@@ -24,25 +26,26 @@ then a small WebAssembly build and fast parsing. The [known failures](script/kno
 that produce `ERROR` or `MISSING` nodes. A clean parse can still have the wrong structure. When reporting
 a problem, include the repository, commit, file, line and license of an example where it occurs.
 
-## Use the local build
+## Usage
 
-Run these commands from the repository root.
+Install the grammar and the WillBooster runtime together.
 
 ```sh
-mise install
-bun install --frozen-lockfile
-bun run build-wasm
+npm install @willbooster/tree-sitter-zsh @willbooster/web-tree-sitter@^34.1.0
 ```
 
-The Wasm module requires the WillBooster runtime. Run this example from the repository root in Node.js or Bun.
+In Node.js or Bun, resolve the Wasm file from the installed package.
 
 ```js
+import { fileURLToPath } from 'node:url';
+
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 
+const wasmPath = fileURLToPath(import.meta.resolve('@willbooster/tree-sitter-zsh/tree-sitter-zsh.wasm'));
 await Parser.init();
 const parser = new Parser();
 try {
-  parser.setLanguage(await Language.load('tree-sitter-zsh.wasm'));
+  parser.setLanguage(await Language.load(wasmPath));
   const tree = parser.parse('print -r -- "${(q)file}" **/*.log(.om[1,5])\n');
   try {
     console.log(tree.rootNode.toString());
@@ -59,6 +62,14 @@ to `Language.load`. In Cloudflare Workers, import both Wasm modules at build tim
 [Worker example](test/fixtures/worker/index.js).
 
 ## Development
+
+Build the grammar locally from the repository root.
+
+```sh
+mise install
+bun install --frozen-lockfile
+bun run build-wasm
+```
 
 See [parser generation and validation](docs/development.md) and the Zsh manuals on
 [shell grammar](https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html) and
