@@ -78,7 +78,6 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$.redirected_statement, $.command],
-    [$.repeat_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
 
@@ -415,12 +414,10 @@ module.exports = grammar({
       ),
 
     repeat_statement: ($) =>
-      prec.right(
-        seq(
-          'repeat',
-          field('count', choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion)),
-          choice(seq($._terminator, field('body', $.do_group)), $._statement)
-        )
+      seq(
+        'repeat',
+        field('count', choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion)),
+        choice(seq($._terminator, field('body', $.do_group)), $.compound_statement, prec.right(-2, $._statement))
       ),
 
     select_statement: ($) =>

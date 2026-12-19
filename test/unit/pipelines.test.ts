@@ -24,3 +24,20 @@ function validate {
     tree.delete();
   }
 });
+
+test('repeats a complete pipeline only in the bare form', () => {
+  const tree = parse(`repeat 2 fetch | sort > out
+repeat 2 { fetch } | sort
+repeat 2; do fetch; done | sort
+`);
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.descendantsOfType('repeat_statement').map((node) => node.text)).toEqual([
+      'repeat 2 fetch | sort > out',
+      'repeat 2 { fetch }',
+      'repeat 2; do fetch; done',
+    ]);
+  } finally {
+    tree.delete();
+  }
+});
