@@ -710,6 +710,7 @@ module.exports = grammar({
     _test_glob_flagged: ($) =>
       seq(
         field('flags', $.zsh_extended_glob_flags),
+        repeat(field('flags', $.zsh_extended_glob_flags)),
         choice(
           sym('_test_pattern_word'),
           sym('_test_pattern_glob'),

@@ -8,7 +8,6 @@ ohmyzsh/plugins/jsontools/jsontools.plugin.zsh
 ohmyzsh/plugins/xcode/xcode.plugin.zsh
 ohmyzsh/plugins/zsh-interactive-cd/zsh-interactive-cd.plugin.zsh
 ohmyzsh/plugins/zsh-syntax-highlighting/highlighters/brackets/brackets-highlighter.zsh
-ohmyzsh/plugins/zsh-syntax-highlighting/highlighters/main/main-highlighter.zsh
 ohmyzsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
 ohmyzsh/themes/gallois.zsh-theme
 powerlevel10k/gitstatus/gitstatus.plugin.zsh
