@@ -3,7 +3,7 @@ node = "26.15.1"
 bun = "1.5.0"
 # script/tree-sitter builds the CLI with the `wasm` feature when no released binary runs here; wasmtime's build runs cmake.
 cmake = "4.5.2"
-"conda:bash" = "5.2.37"
+"conda:zsh" = "5.9.2"
 
 [env]
 # The tree-sitter CLI caches compiled parsers by language name in a directory shared by every checkout and reuses one

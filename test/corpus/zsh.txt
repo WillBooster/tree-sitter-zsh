@@ -1,0 +1,196 @@
+========================
+Quoting and path modifiers on nested expansions
+========================
+
+print "${(q)file}" ${${file}:h}
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (string
+      (expansion
+        (expansion_flags)
+        (simple_variable_name)))
+    (expansion
+      (expansion_with_modifier
+        (expansion
+          (simple_variable_name))
+        (expansion_modifier)))))
+
+========================
+Pattern and quoted path qualifiers in an array
+========================
+
+logs=(**/*.log(.om[1,5]) "$cache"(Nm-1))
+
+---
+
+(program
+  (variable_assignment
+    (variable_name)
+    (array
+      (glob_pattern
+        (zsh_glob_qualifier))
+      (qualified_expression
+        (string
+          (variable_ref
+            (simple_variable_name)))
+        (zsh_glob_qualifier)))))
+
+========================
+Existence test and word splitting in command position
+========================
+
+(( ${+commands[tool]} )) && ${=runner} arg
+
+---
+
+(program
+  (list
+    (command
+      (command_name
+        (arithmetic_expansion
+          (expansion
+            (expansion_style)
+            (simple_variable_name)
+            (word)))))
+    (command
+      (command_name
+        (expansion
+          (expansion_style)
+          (simple_variable_name)))
+      (word))))
+
+========================
+Short loop with a quoted argument
+========================
+
+for item (one two) print "$item"
+
+---
+
+(program
+  (terse_for_statement
+    (simple_variable_name)
+    (word)
+    (word)
+    (command
+      (command_name
+        (word))
+      (string
+        (variable_ref
+          (simple_variable_name))))))
+
+========================
+Anonymous function with a positional argument and a disowned job
+========================
+
+() { print "$1"; } "${0:A:h}" &|
+
+---
+
+(program
+  (function_definition
+    (compound_statement
+      (command
+        (command_name
+          (word))
+        (string
+          (variable_ref
+            (special_variable_name)))))
+    (string
+      (expansion
+        (expansion_with_modifier
+          (special_variable_name)
+          (expansion_modifier))))))
+
+========================
+Range and arithmetic without separating blanks
+========================
+
+codes=({2..5})
+for ((i=1; i<=3; ++i)); do print $((i-1)); done
+
+---
+
+(program
+  (variable_assignment
+    (variable_name)
+    (array
+      (brace_expression
+        (number)
+        (number))))
+  (c_style_for_statement
+    (variable_assignment
+      (variable_name)
+      (number))
+    (binary_expression
+      (word)
+      (number))
+    (unary_expression
+      (word))
+    (do_group
+      (command
+        (command_name
+          (word))
+        (arithmetic_expansion
+          (binary_expression
+            (word)
+            (number)))))))
+
+========================
+Process ID between literal pieces
+========================
+
+print "run.$$.log"
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (string
+      (string_content)
+      (variable_ref
+        (special_variable_name))
+      (string_content))))
+
+========================
+Quoted and expanding heredocs
+========================
+
+cat <<END
+$(print ok)
+END
+cat <<'DATA'
+$(print text)
+DATA
+
+---
+
+(program
+  (redirected_statement
+    (command
+      (command_name
+        (word)))
+    (heredoc_redirect
+      (heredoc_start)
+      (heredoc_body
+        (command_substitution
+          (command
+            (command_name
+              (word))
+            (word))))
+      (heredoc_end)))
+  (redirected_statement
+    (command
+      (command_name
+        (word)))
+    (heredoc_redirect
+      (heredoc_start)
+      (heredoc_body)
+      (heredoc_end))))

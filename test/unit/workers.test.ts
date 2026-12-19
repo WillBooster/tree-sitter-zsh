@@ -3,10 +3,9 @@ import path from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createTestHarness, type TestHarness } from 'wrangler';
 
-// The same Worker with and without Node.js compatibility, since the package must run in both.
 const configs = {
-  'tree-sitter-bash-test': 'wrangler.jsonc',
-  'tree-sitter-bash-test-no-nodejs-compat': 'wrangler.no-nodejs-compat.jsonc',
+  'tree-sitter-zsh-test': 'wrangler.jsonc',
+  'tree-sitter-zsh-test-no-nodejs-compat': 'wrangler.no-nodejs-compat.jsonc',
 };
 
 let server: TestHarness | undefined;
@@ -24,7 +23,11 @@ afterAll(async () => {
   await server?.close();
 });
 
-test.each(Object.keys(configs))('parses in Cloudflare Workers with the imported Wasm modules (%s)', async (name) => {
-  const response = await server!.getWorker(name).fetch('http://localhost/', { method: 'POST', body: 'echo hi\n' });
-  expect(await response.text()).toBe('(program (command name: (command_name (word)) argument: (word)))');
+test.each(Object.keys(configs))('parses Zsh globs from precompiled modules in %s', async (name) => {
+  const response = await server!
+    .getWorker(name)
+    .fetch('http://localhost/', { method: 'POST', body: 'print **/*.log(.N)\n' });
+  expect(await response.text()).toBe(
+    '(program (command name: (command_name (word)) argument: (glob_pattern qualifier: (zsh_glob_qualifier))))'
+  );
 });
