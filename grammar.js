@@ -78,7 +78,6 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$.redirected_statement, $.command],
-    [$.pipeline],
     [$.repeat_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
@@ -290,7 +289,6 @@ module.exports = grammar({
           $.select_statement,
           $.if_statement,
           $.case_statement,
-          $.list,
           $.compound_statement,
           $.function_definition,
           $.subshell
@@ -631,8 +629,9 @@ module.exports = grammar({
 
     subshell: ($) => seq('(', $._statements, ')'),
 
-    pipeline: ($) =>
-      prec.right(seq($._statement_not_pipeline, repeat1(seq(choice('|', '|&'), $._statement_not_pipeline)))),
+    pipeline: ($) => prec.right(seq($._statement_not_pipeline, $._pipeline_tail)),
+
+    _pipeline_tail: ($) => prec.left(seq(optional($._pipeline_tail), choice('|', '|&'), $._statement_not_pipeline)),
 
     list: ($) => prec.left(-1, seq($._statement, choice('&&', '||'), $._statement)),
 

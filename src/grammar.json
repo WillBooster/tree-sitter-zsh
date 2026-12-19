@@ -526,10 +526,6 @@
           },
           {
             "type": "SYMBOL",
-            "name": "list"
-          },
-          {
-            "type": "SYMBOL",
             "name": "compound_statement"
           },
           {
@@ -3280,29 +3276,46 @@
             "name": "_statement_not_pipeline"
           },
           {
-            "type": "REPEAT1",
-            "content": {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "STRING",
-                      "value": "|"
-                    },
-                    {
-                      "type": "STRING",
-                      "value": "|&"
-                    }
-                  ]
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_statement_not_pipeline"
-                }
-              ]
-            }
+            "type": "SYMBOL",
+            "name": "_pipeline_tail"
+          }
+        ]
+      }
+    },
+    "_pipeline_tail": {
+      "type": "PREC_LEFT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_pipeline_tail"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "|"
+              },
+              {
+                "type": "STRING",
+                "value": "|&"
+              }
+            ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_statement_not_pipeline"
           }
         ]
       }
@@ -13084,9 +13097,6 @@
     [
       "redirected_statement",
       "command"
-    ],
-    [
-      "pipeline"
     ],
     [
       "repeat_statement",
