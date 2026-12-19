@@ -269,8 +269,8 @@ module.exports = grammar({
       ),
 
     _statement_not_pipeline: ($) =>
-      prec(
-        1,
+      prec.right(
+        -1,
         choice(
           $.redirected_statement,
           $.variable_assignment,
@@ -633,7 +633,7 @@ module.exports = grammar({
 
     _pipeline_tail: ($) => prec.left(seq(optional($._pipeline_tail), choice('|', '|&'), $._statement_not_pipeline)),
 
-    list: ($) => prec.left(-1, seq($._statement, choice('&&', '||'), $._statement)),
+    list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
 
     negated_command: ($) =>
       seq('!', choice(prec(2, $.command), prec(1, $.variable_assignment), $.test_command, $.subshell)),

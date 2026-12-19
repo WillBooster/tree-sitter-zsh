@@ -8,6 +8,7 @@ test('keeps a pipeline inside its function and outside the next logical list', (
 }
 function validate {
   check 2>/dev/null | grep ok || return 1
+  enabled && fetch 2>&1 | filter 2>/dev/null | print_result
 }
 `);
   try {
@@ -17,6 +18,7 @@ function validate {
     expect(tree.rootNode.descendantsOfType('pipeline').map((node) => node.text)).toEqual([
       'read_data | sort | uniq',
       'check 2>/dev/null | grep ok',
+      'fetch 2>&1 | filter 2>/dev/null | print_result',
     ]);
   } finally {
     tree.delete();

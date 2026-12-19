@@ -451,8 +451,8 @@
       ]
     },
     "_statement_not_pipeline": {
-      "type": "PREC",
-      "value": 1,
+      "type": "PREC_RIGHT",
+      "value": -1,
       "content": {
         "type": "CHOICE",
         "members": [
@@ -3322,7 +3322,7 @@
     },
     "list": {
       "type": "PREC_LEFT",
-      "value": -1,
+      "value": -2,
       "content": {
         "type": "SEQ",
         "members": [
