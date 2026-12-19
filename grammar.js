@@ -78,8 +78,6 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$.redirected_statement, $.command],
-    [$.pipeline],
-    [$.repeat_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
 
@@ -270,8 +268,8 @@ module.exports = grammar({
       ),
 
     _statement_not_pipeline: ($) =>
-      prec(
-        1,
+      prec.right(
+        -1,
         choice(
           $.redirected_statement,
           $.variable_assignment,
@@ -290,7 +288,6 @@ module.exports = grammar({
           $.select_statement,
           $.if_statement,
           $.case_statement,
-          $.list,
           $.compound_statement,
           $.function_definition,
           $.subshell
@@ -417,12 +414,10 @@ module.exports = grammar({
       ),
 
     repeat_statement: ($) =>
-      prec.right(
-        seq(
-          'repeat',
-          field('count', choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion)),
-          choice(seq($._terminator, field('body', $.do_group)), $._statement)
-        )
+      seq(
+        'repeat',
+        field('count', choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion)),
+        choice(seq($._terminator, field('body', $.do_group)), $.compound_statement, prec.right(-2, $._statement))
       ),
 
     select_statement: ($) =>
@@ -631,10 +626,11 @@ module.exports = grammar({
 
     subshell: ($) => seq('(', $._statements, ')'),
 
-    pipeline: ($) =>
-      prec.right(seq($._statement_not_pipeline, repeat1(seq(choice('|', '|&'), $._statement_not_pipeline)))),
+    pipeline: ($) => prec.right(seq($._statement_not_pipeline, $._pipeline_tail)),
 
-    list: ($) => prec.left(-1, seq($._statement, choice('&&', '||'), $._statement)),
+    _pipeline_tail: ($) => prec.left(seq(optional($._pipeline_tail), choice('|', '|&'), $._statement_not_pipeline)),
+
+    list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
 
     negated_command: ($) =>
       seq('!', choice(prec(2, $.command), prec(1, $.variable_assignment), $.test_command, $.subshell)),

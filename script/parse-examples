@@ -22,11 +22,12 @@ checkout() {
   git -C "$cache" archive "$commit" | tar -x -C "$target"
 }
 
-# All four projects use the MIT license.
+# Each pinned script is available under the MIT license.
 checkout ohmyzsh/ohmyzsh 00c141115932577ef6b619e18e9238bf3ffdb283
 checkout sorin-ionescu/prezto a7c61670c3492358bfe1dd793cb891987bbb4f49
 checkout romkatv/powerlevel10k 00919c410b0b831044202028b0d77caa1a3a2f5a
 checkout zsh-users/zsh-autosuggestions 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
+checkout ThePythonicCow/rawscan 0855eb99e4c6002ef355b8d9fa240768dfd2ecdd
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
@@ -34,6 +35,7 @@ checkout zsh-users/zsh-autosuggestions 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
   find "$work/prezto" -type f \( -name '*.zsh' -o -path '*/functions/*' -o -path '*/runcoms/z*' \)
   find "$work/powerlevel10k" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name 'prompt_*_setup' \)
   find "$work/zsh-autosuggestions" -type f -name '*.zsh' ! -path '*/spec/*'
+  printf '%s\n' "$work/rawscan/source/tests/analyze_small_run_startup_times.sh"
 } | sort > "$work/files"
 
 # The CLI exits nonzero on syntax errors. Require a complete run even when
