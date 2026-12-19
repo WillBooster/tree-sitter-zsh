@@ -1,7 +1,7 @@
 ## Project Information
 
-- Name: `@willbooster/tree-sitter-bash`
-- Description: Bash grammar for tree-sitter
+- Name: `@willbooster/tree-sitter-zsh`
+- Description: Zsh grammar for tree-sitter
 - Package Manager: bun
 - This codebase is yours: how it's built is your call, and you'll keep building on it; what it's for is set by the requester.
 
