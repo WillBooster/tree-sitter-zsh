@@ -119,7 +119,7 @@ typedef struct {
     bool after_case_opener;     // just emitted a case item's optional '('
     bool ext_was_in_double_quote;
     bool ext_saw_outside_quote;
-    Array(context_type_t) context_stack;
+    Array(uint8_t) context_stack;
     bool just_returned_variable_name;
     uint16_t variable_name_col;     // ... and the column where that token ended
     bool just_returned_bare_dollar;
@@ -409,7 +409,8 @@ static inline void reset(Scanner *scanner) {
 static unsigned serialize(Scanner *scanner, char *buffer) {
     uint32_t size = 0;
 
-    // Both counts must fit in a byte so the restored payload stays aligned.
+    _Static_assert(13 + UINT8_MAX <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE,
+                   "scanner header and context stack must fit");
     if (scanner->context_stack.size > UINT8_MAX ||
         scanner->heredocs.size > UINT8_MAX) {
         return 0;
@@ -429,13 +430,9 @@ static unsigned serialize(Scanner *scanner, char *buffer) {
     buffer[size++] = (char)(scanner->variable_name_col & 0xff);
     buffer[size++] = (char)(scanner->variable_name_col >> 8);
 
-    // Serialize context stack
-    for (uint32_t i = 0; i < scanner->context_stack.size; i++) {
-        if (size >= TREE_SITTER_SERIALIZATION_BUFFER_SIZE) {
-            return 0;
-        }
-        context_type_t *ctx = array_get(&scanner->context_stack, i);
-        buffer[size++] = (char)*ctx;
+    if (scanner->context_stack.size) {
+        memcpy(buffer + size, scanner->context_stack.contents, scanner->context_stack.size);
+        size += scanner->context_stack.size;
     }
 
     for (uint32_t i = 0; i < scanner->heredocs.size; i++) {
@@ -461,7 +458,6 @@ static unsigned serialize(Scanner *scanner, char *buffer) {
 }
 
 // code-gauge-allow functionNcss -- Restore both stacks in serialization order, reusing their allocated buffers.
-// code-gauge-allow functionCognitiveComplexity -- Restore both stacks in serialization order, reusing their allocated buffers.
 static void deserialize(Scanner *scanner, const char *buffer, unsigned length) {
     if (length == 0) {
         reset(scanner);
@@ -481,13 +477,11 @@ static void deserialize(Scanner *scanner, const char *buffer, unsigned length) {
         scanner->variable_name_col = (uint8_t)buffer[size++];
         scanner->variable_name_col |= (uint16_t)((uint8_t)buffer[size++] << 8);
 
-        // Deserialize context stack
-        scanner->context_stack.size = 0;
-        for (uint32_t i = 0; i < context_stack_size; i++) {
-            if (size >= length)
-                break;
-            context_type_t ctx = (context_type_t)buffer[size++];
-            array_push(&scanner->context_stack, ctx);
+        array_reserve(&scanner->context_stack, context_stack_size);
+        scanner->context_stack.size = context_stack_size;
+        if (context_stack_size) {
+            memcpy(scanner->context_stack.contents, buffer + size, context_stack_size);
+            size += context_stack_size;
         }
 
         for (uint32_t i = 0; i < heredoc_count; i++) {
@@ -1171,6 +1165,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         scanner->just_returned_variable_name &&
         lexer->get_column(lexer) == scanner->variable_name_col;
     scanner->just_returned_variable_name = false;
+    scanner->variable_name_col = 0;
 
     bool was_just_bare_dollar = scanner->just_returned_bare_dollar;
     scanner->just_returned_bare_dollar = false;
