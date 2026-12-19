@@ -3870,6 +3870,17 @@
           }
         },
         {
+          "type": "REPEAT",
+          "content": {
+            "type": "FIELD",
+            "name": "flags",
+            "content": {
+              "type": "SYMBOL",
+              "name": "zsh_extended_glob_flags"
+            }
+          }
+        },
+        {
           "type": "CHOICE",
           "members": [
             {
