@@ -1028,12 +1028,11 @@ static bool scan_test_character(TSLexer *lexer, uint32_t *depth, bool *glob) {
     return scan_pattern_character(lexer, glob);
 }
 
-// One piece of the pattern on the right of = == != inside [[ ]]:
-// [[ $x = (a|b)* ]] [[ $1 = -- ]] [[ $f = *.(c|h) ]] [[ $n = <1-5> ]].
-// Stops at a blank, ']' (end of [[ ]]), ')' with no open '(' in this
-// piece, && / || / ; / &, a newline, or $ " ' ` (their own nodes).
-// Bracket classes are read whole when they close on the line. Plain text
-// is a word, anything with glob characters a glob_pattern.
+static bool separates_test_pattern(int32_t c, uint32_t depth) {
+    if (c == ' ' || c == '\t') return depth == 0;
+    return iswspace(c);
+}
+
 // code-gauge-allow functionNcss -- A pattern may continue across an expansion, so group depth and the last complete token move together.
 // code-gauge-allow functionCognitiveComplexity -- A pattern may continue across an expansion, so group depth and the last complete token move together.
 static bool scan_test_pattern(Scanner *scanner, TSLexer *lexer,
@@ -1048,7 +1047,7 @@ static bool scan_test_pattern(Scanner *scanner, TSLexer *lexer,
     *moved = opened > 0;
     for (;;) {
         int32_t c = lexer->lookahead;
-        if (lexer->eof(lexer) || c == 0 || iswspace(c) || c == ']' ||
+        if (lexer->eof(lexer) || c == 0 || separates_test_pattern(c, depth) || c == ']' ||
             c == '"' || c == '\'' || c == '`' || c == ';') {
             break;
         }
@@ -1259,16 +1258,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     // Operands starting with $ " ' ` fall through to the normal handlers.
     if (valid_symbols[TEST_PATTERN_WORD] && valid_symbols[TEST_PATTERN_GLOB] &&
         !in_error_recovery(valid_symbols)) {
-        // A piece directly after a string/expansion has no blank before
-        // it; at the start of the operand there's one after the operator.
-        // A blank after a string/expansion ends the operand ([[ $x = $y ]]),
-        // so only skip blanks when CONCAT (mid-word) isn't expected.
-        // A blank always separates operands (a concatenation can't
-        // contain one), even where CONCAT is valid, e.g. after the count
-        // in [[ -prefix 1 (f|ht)tp:// ]].
-        bool adjacent = lexer->lookahead != ' ' && lexer->lookahead != '\t';
+        bool adjacent = scanner->test_pattern_depth ||
+                        (lexer->lookahead != ' ' && lexer->lookahead != '\t');
         if (!adjacent) {
-            scanner->test_pattern_depth = 0; // new operand
             while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
                 skip(lexer);
             }
@@ -1281,8 +1273,8 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         // with ')' or '|': ((#s)|*:)${x}. A following '|' makes it '||',
         // which scan_test_pattern hands back to the internal lexer.
         if (c != '$' && c != '"' && c != '\'' && c != '`' && c != ']' &&
-            ((c != ')' && c != '|') || adjacent) && c != '&' && !iswspace(c) &&
-            c != 0) {
+            ((c != ')' && c != '|') || adjacent) && c != '&' &&
+            !separates_test_pattern(c, scanner->test_pattern_depth) && c != 0) {
             bool moved = false;
             uint32_t depth = 0;
             if (c == '(') {
