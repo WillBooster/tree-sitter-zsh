@@ -1,5 +1,7 @@
 # @willbooster/tree-sitter-zsh
 
+[![crates.io](https://img.shields.io/crates/v/willbooster-tree-sitter-zsh.svg)](https://crates.io/crates/willbooster-tree-sitter-zsh)
+[![Test Rust](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test-rust.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test-rust.yml)
 [![npm version](https://img.shields.io/npm/v/@willbooster/tree-sitter-zsh.svg)](https://www.npmjs.com/package/@willbooster/tree-sitter-zsh)
 [![Test](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/test.yml)
 [![Release](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/release.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-zsh/actions/workflows/release.yml)
@@ -27,6 +29,8 @@ that produce `ERROR` or `MISSING` nodes. A clean parse can still have the wrong 
 a problem, include the repository, commit, file, line and license of an example where it occurs.
 
 ## Usage
+
+### JavaScript
 
 Install the grammar and the WillBooster runtime together.
 
@@ -61,7 +65,27 @@ For browsers, pass the runtime URL to `Parser.init({ locateFile: () => runtimeUr
 to `Language.load`. In Cloudflare Workers, import both Wasm modules at build time as in the
 [Worker example](test/fixtures/worker/index.js).
 
+### Rust
+
+Use the [WillBooster runtime](https://crates.io/crates/willbooster-tree-sitter) with the
+[Zsh crate](https://crates.io/crates/willbooster-tree-sitter-zsh). Cargo builds the bundled parser and
+external scanner with a C11 compiler.
+
+```sh
+cargo add willbooster-tree-sitter@34.1.0 --rename tree-sitter
+cargo add willbooster-tree-sitter-zsh --rename tree-sitter-zsh
+```
+
+```rust
+let mut parser = tree_sitter::Parser::new();
+parser.set_language(&tree_sitter_zsh::LANGUAGE.into()).unwrap();
+let tree = parser.parse("print -r -- \"${(q)file}\" **/*.log(.om[1,5])\n").unwrap();
+assert!(!tree.root_node().has_error());
+```
+
 ## Development
+
+Run `cargo test --locked` to check the Rust binding and its example.
 
 Build the grammar locally from the repository root.
 
