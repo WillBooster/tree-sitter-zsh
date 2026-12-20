@@ -475,7 +475,7 @@ module.exports = grammar({
     case_statement: ($) =>
       seq(
         'case',
-        field('value', $._literal),
+        field('value', $._case_value),
         optional($._terminator),
         optional($.comment),
         'in',
@@ -484,55 +484,36 @@ module.exports = grammar({
         'esac'
       ),
 
-    case_item: ($) =>
-      seq(
-        seq(
-          optional('('),
-          field('value', choice($._literal, $._extglob_blob)),
-          repeat(seq('|', field('value', choice($._literal, $._extglob_blob)))),
-          ')'
-        ),
-        optional($._case_item_statements),
-        prec(
-          1,
-          choice(
-            field('termination', choice(';;', alias(/&[|!]?[ \t]*;;/, ';;'))),
-            field(
-              'fallthrough',
-              choice(
-                alias(';&', sym('case_fallthrough')),
-                alias(';;&', sym('case_test_next')),
-                alias(';|', sym('case_test_next')),
-                alias(/&[|!]?[ \t]*;&/, sym('case_fallthrough')),
-                alias(/&[|!]?[ \t]*;\|/, sym('case_test_next'))
-              )
-            )
-          )
-        )
-      ),
+    _case_value: ($) => $._literal,
 
-    last_case_item: ($) =>
+    case_item: ($) => seq($._case_arm, $._case_termination),
+
+    last_case_item: ($) => seq($._case_arm, optional($._case_termination)),
+
+    _case_arm: ($) =>
       seq(
         optional('('),
-        field('value', choice($._literal, $._extglob_blob)),
-        repeat(seq('|', field('value', choice($._literal, $._extglob_blob)))),
+        field('value', $._case_pattern),
+        repeat(seq('|', field('value', $._case_pattern))),
         ')',
-        optional($._case_item_statements),
-        optional(
-          prec(
-            1,
+        optional($._case_item_statements)
+      ),
+
+    _case_pattern: ($) => choice($._literal, $._extglob_blob),
+
+    _case_termination: () =>
+      prec(
+        1,
+        choice(
+          field('termination', choice(';;', alias(/&[|!]?[ \t]*;;/, ';;'))),
+          field(
+            'fallthrough',
             choice(
-              field('termination', choice(';;', alias(/&[|!]?[ \t]*;;/, ';;'))),
-              field(
-                'fallthrough',
-                choice(
-                  alias(';&', sym('case_fallthrough')),
-                  alias(';;&', sym('case_test_next')),
-                  alias(';|', sym('case_test_next')),
-                  alias(/&[|!]?[ \t]*;&/, sym('case_fallthrough')),
-                  alias(/&[|!]?[ \t]*;\|/, sym('case_test_next'))
-                )
-              )
+              alias(';&', sym('case_fallthrough')),
+              alias(';;&', sym('case_test_next')),
+              alias(';|', sym('case_test_next')),
+              alias(/&[|!]?[ \t]*;&/, sym('case_fallthrough')),
+              alias(/&[|!]?[ \t]*;\|/, sym('case_test_next'))
             )
           )
         )
