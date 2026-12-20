@@ -11,6 +11,8 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # Grammar edits change scanner requests, so keep all paths covered. Upstream recovery hangs on some inputs.
+
   fuzz:
     runs-on: ubuntu-latest
     steps:
