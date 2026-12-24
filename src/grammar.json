@@ -689,8 +689,12 @@
                 "name": "do_group"
               },
               {
-                "type": "SYMBOL",
-                "name": "compound_statement"
+                "type": "PREC_RIGHT",
+                "value": -2,
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_statement"
+                }
               }
             ]
           }
@@ -9630,7 +9634,7 @@
           },
           {
             "type": "PATTERN",
-            "value": "([^']|\\\\')*"
+            "value": "([^'\\\\]|\\\\(.|\\r?\\n))*"
           },
           {
             "type": "STRING",

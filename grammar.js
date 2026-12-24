@@ -329,7 +329,7 @@ module.exports = grammar({
         $._for_names,
         optional(seq('in', repeat(field('value', $._literal)))),
         $._terminator,
-        field('body', choice($.do_group, $.compound_statement))
+        field('body', choice($.do_group, prec.right(-2, $._statement)))
       ),
 
     // First name may be a normal variable name or digits; later names use
@@ -1407,7 +1407,7 @@ module.exports = grammar({
 
     raw_string: () => seq("'", /[^']*/, "'"),
 
-    ansi_c_string: () => prec(0, seq(alias(sym('_bare_dollar'), '$'), "'", /([^']|\\')*/, "'")),
+    ansi_c_string: () => prec(0, seq(alias(sym('_bare_dollar'), '$'), "'", /([^'\\]|\\(.|\r?\n))*/, "'")),
 
     number: ($) =>
       choice(

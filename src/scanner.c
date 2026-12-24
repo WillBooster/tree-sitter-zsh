@@ -1884,7 +1884,15 @@ after_concat:
             }
             lexer->result_symbol = BRACE_START;
             lexer->mark_end(lexer);
-            // This is ${...} - increment expansion depth
+            // `{ ; }` is an empty block: the token takes the `;`, which no
+            // statement precedes.
+            while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+                advance(lexer);
+            }
+            if (lexer->lookahead == ';') {
+                advance(lexer);
+                lexer->mark_end(lexer);
+            }
             enter_context(scanner, CTX_COMPOUND);
             return true;
         }
