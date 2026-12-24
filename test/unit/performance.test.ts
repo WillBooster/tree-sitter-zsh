@@ -19,6 +19,11 @@ test.each([
     true,
   ],
   ['unfinished expansions after glob characters', (words: number) => 'x}*${"$(\n'.repeat(words / 4), true],
+  [
+    'unfinished heredoc operators before command substitutions',
+    (words: number) => `"\${a$}\${n{+\n-t<<$(${']'.repeat(words)}-"`,
+    true,
+  ],
 ])('parses large %s inputs with proportional growth', { timeout: 60_000 }, (_, script, incomplete = false) => {
   const small = script(4000);
   const large = script(40_000);
