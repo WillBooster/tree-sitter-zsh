@@ -424,7 +424,7 @@ module.exports = grammar({
         field('body', $.do_group)
       ),
 
-    do_group: ($) => seq('do', optional($._terminated_statement), 'done'),
+    do_group: ($) => seq('do', optional(';'), optional($._terminated_statement), 'done'),
 
     _condition: ($) =>
       choice(
@@ -438,6 +438,7 @@ module.exports = grammar({
           'if',
           field('condition', $._condition),
           'then',
+          optional(';'),
           optional($._terminated_statement),
           repeat($.elif_clause),
           optional($.else_clause),
