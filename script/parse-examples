@@ -23,7 +23,8 @@ checkout() {
   git -C "$cache" archive "$commit" | tar -x -C "$target"
 }
 
-# Each pinned script is available under the MIT license, except _openssl of zsh-completions, which is under BSD-3-Clause.
+# Each pinned script is available under the MIT license, except _openssl of zsh-completions (BSD-3-Clause), the scripts of
+# zsh (MIT-Modern-Variant, but some other files there are under the GPL) and wsfun.zsh of zwsh (GPL-3.0).
 checkout ohmyzsh/ohmyzsh 00c141115932577ef6b619e18e9238bf3ffdb283
 checkout sorin-ionescu/prezto a7c61670c3492358bfe1dd793cb891987bbb4f49
 checkout romkatv/powerlevel10k 00919c410b0b831044202028b0d77caa1a3a2f5a
