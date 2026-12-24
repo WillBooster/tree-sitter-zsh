@@ -656,17 +656,19 @@
                   "type": "CHOICE",
                   "members": [
                     {
-                      "type": "SYMBOL",
-                      "name": "_newline_before_in"
+                      "type": "STRING",
+                      "value": "in"
                     },
                     {
-                      "type": "BLANK"
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_in_after_newline"
+                      },
+                      "named": false,
+                      "value": "in"
                     }
                   ]
-                },
-                {
-                  "type": "STRING",
-                  "value": "in"
                 },
                 {
                   "type": "REPEAT",
@@ -13311,7 +13313,7 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_newline_before_in"
+      "name": "_in_after_newline"
     },
     {
       "type": "SYMBOL",

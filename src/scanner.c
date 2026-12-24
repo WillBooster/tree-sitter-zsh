@@ -74,7 +74,7 @@ enum TokenType {
     BRACE_ELSE,     // `} else` of a short if, one token
     BRACE_ELIF,     // `} elif` of a short if, one token
     FUNCTION_PARENS, // the () after a function name: a_${b}() a"$1"()
-    NEWLINE_BEFORE_IN, // for a b<newline>in x y: line breaks before `in`
+    IN_AFTER_NEWLINE, // for a b<newline>in x y: `in` after line breaks
     ERROR_RECOVERY,
 };
 
@@ -1637,13 +1637,14 @@ after_concat:
             }
             lexer->mark_end(lexer);
             lexer->result_symbol = NEWLINE;
-            if (valid_symbols[NEWLINE_BEFORE_IN] && lexer->lookahead == 'i') {
+            if (valid_symbols[IN_AFTER_NEWLINE] && lexer->lookahead == 'i') {
                 advance(lexer);
                 if (lexer->lookahead == 'n') {
                     advance(lexer);
                     if (iswspace(lexer->lookahead) || lexer->eof(lexer) ||
                         lexer->lookahead == ';') {
-                        lexer->result_symbol = NEWLINE_BEFORE_IN;
+                        lexer->mark_end(lexer);
+                        lexer->result_symbol = IN_AFTER_NEWLINE;
                     }
                 }
             }
