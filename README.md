@@ -36,7 +36,7 @@ a problem, include the repository, commit, file, line and license of an example 
 Install the grammar and the WillBooster runtime together.
 
 ```sh
-npm install @willbooster/tree-sitter-zsh @willbooster/web-tree-sitter@^38.0.0
+npm install @willbooster/tree-sitter-zsh @willbooster/web-tree-sitter@^47.0.0
 ```
 
 In Node.js or Bun, resolve the Wasm file from the installed package.
@@ -73,7 +73,7 @@ Use the [WillBooster runtime](https://crates.io/crates/willbooster-tree-sitter) 
 external scanner with a C11 compiler.
 
 ```sh
-cargo add willbooster-tree-sitter@38.0.0 --rename tree-sitter
+cargo add willbooster-tree-sitter@47.0.0 --rename tree-sitter
 cargo add willbooster-tree-sitter-zsh --rename tree-sitter-zsh
 ```
 
