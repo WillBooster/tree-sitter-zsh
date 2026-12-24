@@ -346,9 +346,10 @@ static inline uint32_t match_private(uint32_t matched, int32_t c) {
                : PRIVATE_LENGTH + 1;
 }
 
-// `private` is no reserved word, so a script may define a function of that
-// name. It declares parameters if options and names follow, up to the first
-// assignment or the end of the command.
+// Zsh reserves `private` only after a script has loaded `zsh/param/private`, so
+// it can also be the name of a function. The scanner cannot see the module and
+// goes by the syntax: a declaration if options and names follow, up to the
+// first assignment or the end of the command.
 static bool scan_private(TSLexer *lexer) {
     lexer->mark_end(lexer);
     lexer->result_symbol = PRIVATE;
