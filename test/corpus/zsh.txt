@@ -477,3 +477,52 @@ b="$x"]"$y"
       (string
         (variable_ref
           (simple_variable_name))))))
+
+========================
+Substring offsets that are empty, spaced, negated or named
+========================
+
+print ${path::-1} ${path: : -2} ${path:1:-${#name}} ${path: start:_size} ${words[@]:0:#words[@]-1} ${name:1:u}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (word))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        length: (number)))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        length: (number)))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        offset: (number)
+        length: (unary_expression
+          (expansion
+            style: (expansion_style)
+            name: (simple_variable_name)))))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        offset: (word)
+        length: (word)))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        index: (array_at)
+        offset: (number)
+        length: (binary_expression
+          left: (subscript
+            name: (arithmetic_char_code)
+            index: (array_at))
+          right: (number))))
+    argument: (expansion
+      (expansion_substring
+        name: (simple_variable_name)
+        offset: (number)
+        modifier: (expansion_modifier)))))
