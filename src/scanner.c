@@ -1500,13 +1500,10 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
 
     if (valid_symbols[DEFAULT_WORD] && !in_error_recovery(valid_symbols) &&
         in_parameter_expansion(scanner)) {
-        // "${x:+ (${y}ms)}": the value may start with blanks. Only skip
-        // them when CONCAT isn't wanted, so adjacency checks still see
-        // the real next character; other handlers skip blanks themselves.
-        if (!valid_symbols[CONCAT] && !valid_symbols[CONCAT_REGEX]) {
-            while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-                skip(lexer);
-            }
+        // "${x:+ (${y}ms)}": blanks may precede a word.
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            skip(lexer);
+            skipped_blank_before = true;
         }
         if (is_default_word_start(lexer->lookahead)) {
             return scan_default_word(lexer);
