@@ -314,6 +314,8 @@ for key in a b \
   bindkey "$key" widget
 for key in a; print $key
 function noop { ; }
+for name other
+    in a b; do print $name; done
 
 ---
 
@@ -354,4 +356,15 @@ function noop { ; }
         (simple_variable_name))))
   (function_definition
     name: (word)
-    body: (compound_statement)))
+    body: (compound_statement))
+  (for_statement
+    variable: (simple_variable_name)
+    variable: (simple_variable_name)
+    value: (word)
+    value: (word)
+    body: (do_group
+      (command
+        name: (command_name
+          (word))
+        argument: (variable_ref
+          (simple_variable_name))))))

@@ -172,6 +172,7 @@ module.exports = grammar({
     sym('_brace_else'),
     sym('_brace_elif'),
     sym('_function_parens'),
+    sym('_newline_before_in'),
     sym('__error_recovery'),
   ],
 
@@ -327,7 +328,7 @@ module.exports = grammar({
       seq(
         'for',
         $._for_names,
-        optional(seq('in', repeat(field('value', $._literal)))),
+        optional(seq(optional(sym('_newline_before_in')), 'in', repeat(field('value', $._literal)))),
         $._terminator,
         field('body', choice($.do_group, prec.right(-2, $._statement)))
       ),

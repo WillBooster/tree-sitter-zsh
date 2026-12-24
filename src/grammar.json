@@ -653,6 +653,18 @@
               "type": "SEQ",
               "members": [
                 {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_newline_before_in"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
                   "type": "STRING",
                   "value": "in"
                 },
@@ -13296,6 +13308,10 @@
     {
       "type": "SYMBOL",
       "name": "_function_parens"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_newline_before_in"
     },
     {
       "type": "SYMBOL",
