@@ -97,6 +97,8 @@ pin simonward87/dotfiles abc132a7a4f65d067ab5b0077a0287b5555126e9 \
   config/zsh/zsh.zsh
 pin baum-ai/goredact bf8c715b11233ae6a672a03f19e7ff8a507c75a6 \
   scripts/benchmark-gitleaks.zsh
+pin zplug/zplug cc6906ea7ea18a5058e8b4862d4086148434ddde \
+  base/core/arguments.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \

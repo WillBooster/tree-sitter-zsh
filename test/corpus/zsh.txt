@@ -1000,3 +1000,33 @@ Regular expressions that end in a dollar sign after an expansion
               name: (command_name
                 (word))))
           (regex))))))
+
+========================
+Here-documents and here-strings after a line continuation
+========================
+
+cat a \
+  <<-EOF
+	x
+	EOF
+cat \
+  <<< b
+
+---
+
+(program
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word))
+    redirect: (heredoc_redirect
+      (heredoc_start)
+      (heredoc_body)
+      (heredoc_end)))
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word)))
+    redirect: (herestring_redirect
+      (word))))
