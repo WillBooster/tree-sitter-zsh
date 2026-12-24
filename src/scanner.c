@@ -336,6 +336,22 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
+static bool end_function_name(TSLexer *lexer) {
+    lexer->mark_end(lexer);
+    lexer->result_symbol = FUNCTION_NAME;
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
+    }
+    if (lexer->lookahead != '(') {
+        return false;
+    }
+    advance(lexer);
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
+    }
+    return lexer->lookahead == ')';
+}
+
 // A function name with ':' in it, read whole (zinit::setup, :helper,
 // _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
 // keyword an assignment or a command could stand there, so '()' must follow.
@@ -359,22 +375,12 @@ static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
     if (!saw_colon) {
         return false;
     }
-    lexer->mark_end(lexer);
-    lexer->result_symbol = FUNCTION_NAME;
     if (!valid_symbols[VARIABLE_NAME]) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = FUNCTION_NAME;
         return true;
     }
-    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        advance(lexer);
-    }
-    if (lexer->lookahead != '(') {
-        return false;
-    }
-    advance(lexer);
-    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        advance(lexer);
-    }
-    return lexer->lookahead == ')';
+    return end_function_name(lexer);
 }
 
 // Note that a name token ends here (the lexer is at its end). The flag
@@ -2709,6 +2715,7 @@ after_concat:
             // Reset so the rejection block below can work as usual.
         }
 
+        bool may_be_comment = lexer->lookahead == '#';
         // no '*', '@', '?', '-', '$', '0', '_', '#'
         if (!valid_symbols[EXPANSION_WORD] &&
             (lexer->lookahead == '*' || lexer->lookahead == '@' ||
@@ -2803,8 +2810,16 @@ after_concat:
             return true;
         }
 
-        if (valid_symbols[FUNCTION_NAME] && lexer->lookahead == ':') {
-            return scan_function_name(lexer, valid_symbols);
+        if (valid_symbols[FUNCTION_NAME]) {
+            if (lexer->lookahead == ':') {
+                return scan_function_name(lexer, valid_symbols);
+            }
+            // private() { ... }: before '()' a keyword is a name
+            if (!may_be_comment &&
+                (lexer->lookahead == '(' || lexer->lookahead == ' ' ||
+                 lexer->lookahead == '\t')) {
+                return end_function_name(lexer);
+            }
         }
 
         if (valid_symbols[VARIABLE_NAME]) {

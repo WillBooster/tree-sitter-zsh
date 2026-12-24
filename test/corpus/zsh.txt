@@ -767,3 +767,26 @@ private -aU files=( ${dir}/*.zsh(N) ) names=()
     (variable_assignment
       name: (variable_name)
       value: (array))))
+
+========================
+Functions named like keywords
+========================
+
+private() { a }
+time () { b }
+
+---
+
+(program
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word))))))
