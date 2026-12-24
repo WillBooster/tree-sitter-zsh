@@ -1490,11 +1490,11 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
             if (lexer->lookahead == '\\') {
                 lexer->mark_end(lexer);
                 advance(lexer);
-                // (\` and \$ too: "${b}\`x\`" is an escaped backtick, not
-                // the start of a command substitution.)
-                if (lexer->lookahead == '"' || lexer->lookahead == '\'' ||
-                    lexer->lookahead == '\\' || lexer->lookahead == '`' ||
-                    lexer->lookahead == '$') {
+                // Any escaped character but a blank or a paren continues the
+                // word: zstyle :completion:\*:x, "${b}\`x\`" (an escaped
+                // backtick, not a command substitution).
+                if (!lexer->eof(lexer) && !iswspace(lexer->lookahead) &&
+                    lexer->lookahead != '(' && lexer->lookahead != ')') {
                     lexer->result_symbol = concat_type;
                     return true;
                 }

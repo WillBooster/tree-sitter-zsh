@@ -395,6 +395,7 @@ case $c in
   \[) [ $c ] ;;
 esac
 ls *[\ ]* \*.rb
+y=a:\*:$b\] zstyle :completion:\*:warnings x
 a="$x"["$y"
 b="$x"]"$y"
 
@@ -434,6 +435,27 @@ b="$x"]"$y"
     name: (command_name
       (word))
     argument: (glob_pattern)
+    argument: (word))
+  (command
+    (variable_assignment
+      name: (variable_name)
+      value: (concatenation
+        (word)
+        (word)
+        (word)
+        (word)
+        (variable_ref
+          (simple_variable_name))
+        (word)))
+    name: (command_name
+      (word))
+    argument: (concatenation
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word))
     argument: (word))
   (variable_assignment
     name: (variable_name)
