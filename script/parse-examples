@@ -36,6 +36,9 @@ checkout zsh-users/zsh-completions 8052f273b09baf70d9049f829d93b646e31b3c40
 checkout hideaki-h/zsh_completion_framework e0039fedadc5e40fa020b2642328fd55b144c229
 checkout zthxxx/jovial 530011bcf7e014059fe781f7ebcd624b485f3c8d
 checkout Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019
+checkout mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6
+checkout marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174
+checkout jeffreytse/zsh-vi-mode ae82b815984f31cf40ce3549fa80e49b3a6ba82f
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
@@ -48,6 +51,11 @@ checkout Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019
   printf '%s\n' "$work/fzf/shell/completion.zsh" "$work/zsh-completions/src/_openssl"
   printf '%s\n' "$work/zsh_completion_framework/zsh/do.git-do/clone" "$work/jovial/jovial.zsh-theme"
   printf '%s\n' "$work/fzf-tab/lib/zsh-ls-colors/demo"
+  printf '%s\n' "$work/antidote/antidote.zsh"
+  printf '%s\n' "$work/zsh-autocomplete/Completions/_autocomplete__recent_paths"
+  printf '%s\n' "$work/zsh-autocomplete/Functions/Init/.autocomplete__async"
+  printf '%s\n' "$work/zsh-vi-mode/packs/switch/switch.plugin.zsh"
+  printf '%s\n' "$work/fzf-tab/lib/-ftb-fzf"
 } | sort > "$work/files"
 
 # The CLI exits nonzero on syntax errors. Require a complete run even when

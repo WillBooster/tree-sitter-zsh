@@ -2063,7 +2063,11 @@ after_concat:
         // If a regex is allowed, only proceed with analysis if a bare_dollar
         // preceedes
         if (lexer->lookahead == '(' &&
-            ((valid_symbols[OPENING_PAREN] || valid_symbols[FUNCTION_PARENS]) &&
+            ((valid_symbols[OPENING_PAREN] || valid_symbols[FUNCTION_PARENS] ||
+              // for ((i=0; ...: only a name or `((` may follow `for`
+              (valid_symbols[DOUBLE_OPENING_PAREN] &&
+               valid_symbols[SIMPLE_VARIABLE_NAME] &&
+               !in_parameter_expansion(scanner))) &&
              (was_just_bare_dollar || !valid_symbols[REGEX_NO_SPACE]))) {
             advance(lexer);
             lexer->mark_end(lexer);

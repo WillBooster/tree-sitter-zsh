@@ -12,7 +12,7 @@ const { grammar, alias, choice, field, optional, prec, repeat, repeat1, seq, sym
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
 /** @typedef {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} RuleOrLiteral */
-/** @typedef {[RuleOrLiteral, number][]} OperatorTable */
+/** @typedef {[operator: RuleOrLiteral, precedence: number, associativity?: 'left' | 'right'][]} OperatorTable */
 
 const SPECIAL_CHARACTERS = [
   "'",
@@ -63,10 +63,23 @@ const PREC = {
   POSTFIX: 18,
 };
 
+// Unlike C, Zsh binds shifts and bitwise operators tighter than `**`: `1 << 3 - 1` is 7.
+const ARITHMETIC_PREC = {
+  ...PREC,
+  EQUALITY: 5,
+  COMPARE: 6,
+  ADD: 7,
+  MULTIPLY: 8,
+  EXPONENT: 9,
+  BITWISE_OR: 10,
+  BITWISE_XOR: 11,
+  BITWISE_AND: 12,
+  SHIFT: 13,
+};
+
 const OPERATOR_TABLES = {
   FULL: operatorTable('expression'),
   ARITHMETIC: operatorTable('arithmetic'),
-  C_STYLE: operatorTable('for'),
 };
 
 // oxlint-disable-next-line unicorn/prefer-module -- Tree-sitter loads grammar.js as CommonJS.
@@ -80,8 +93,6 @@ module.exports = grammar({
     [$.redirected_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
-
-    [$._arithmetic_piece, $._expansion_or_variable],
   ],
 
   inline: ($) => [
@@ -95,7 +106,6 @@ module.exports = grammar({
     $._primary_expression,
     $._simple_variable_name,
     $._special_variable_name,
-    $._c_word,
     $._statement_not_subshell,
     $._redirect,
     $._word_or_word_with_colon,
@@ -372,42 +382,12 @@ module.exports = grammar({
       seq('for', '((', $._for_body, '))', optional(';'), field('body', choice($.do_group, $.compound_statement))),
     _for_body: ($) =>
       seq(
-        field('initializer', commaSep($._c_expression)),
+        field('initializer', commaSep($._arithmetic_expression)),
         $._terminator,
-        field('condition', commaSep($._c_expression)),
+        field('condition', commaSep($._arithmetic_expression)),
         $._terminator,
-        field('update', commaSep($._c_expression))
+        field('update', commaSep($._arithmetic_expression))
       ),
-
-    _c_expression: ($) =>
-      choice($._c_expression_not_assignment, alias($._c_variable_assignment, $.variable_assignment)),
-    _c_expression_not_assignment: ($) =>
-      choice(
-        $._c_word,
-        $.variable_ref,
-        $.expansion,
-        $.number,
-        $.string,
-        alias($._c_unary_expression, $.unary_expression),
-        alias($._c_binary_expression, $.binary_expression),
-        alias($._c_postfix_expression, $.postfix_expression),
-        alias($._c_parenthesized_expression, $.parenthesized_expression),
-        $.command_substitution
-      ),
-
-    _c_variable_assignment: ($) =>
-      seq(
-        field('name', alias($._c_word, sym('variable_name'))),
-        token.nonkeyword('='),
-        field('value', $._c_expression)
-      ),
-    _c_unary_expression: ($) =>
-      prec(PREC.PREFIX, seq(field('operator', arithmeticOperators('++', '--')), $._c_expression_not_assignment)),
-    _c_binary_expression: ($) => createBinaryExpression(OPERATOR_TABLES.C_STYLE, $._c_expression_not_assignment),
-    _c_postfix_expression: ($) =>
-      prec(PREC.POSTFIX, seq($._c_expression_not_assignment, field('operator', arithmeticOperators('++', '--')))),
-    _c_parenthesized_expression: ($) => seq('(', commaSep1($._c_expression), ')'),
-    _c_word: ($) => alias(/[a-zA-Z_][a-zA-Z0-9_]*/, $.word),
 
     while_statement: ($) =>
       seq(
@@ -438,22 +418,8 @@ module.exports = grammar({
     _condition: ($) =>
       choice(
         $._terminated_statement,
-        seq(
-          optional($._terminated_statement),
-          choice(
-            $.test_command,
-            $.compound_statement,
-            $.list,
-            // if (( 1 )) then: (( )) as a statement is a command whose name is
-            // the arithmetic expansion. Only that form; a plain command would
-            // swallow `then` as an argument (if print then; then ...).
-            alias($._arithmetic_only_command, $.command)
-          )
-        )
+        seq(optional($._terminated_statement), choice($.test_command, $.compound_statement, $.list))
       ),
-
-    _arithmetic_only_command: ($) => field('name', alias($._arithmetic_command_name, $.command_name)),
-    _arithmetic_command_name: ($) => $.arithmetic_expansion,
 
     if_statement: ($) =>
       choice(
@@ -470,7 +436,7 @@ module.exports = grammar({
         prec.right(seq('if', field('condition', $._short_condition), field('body', $.compound_statement)))
       ),
 
-    _short_condition: ($) => choice($.test_command, $.compound_statement, alias($._arithmetic_only_command, $.command)),
+    _short_condition: ($) => choice($.test_command, $.compound_statement),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional($._terminated_statement)),
 
@@ -626,7 +592,10 @@ module.exports = grammar({
     list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
 
     negated_command: ($) =>
-      seq('!', choice(prec(2, $.command), prec(1, $.variable_assignment), $.test_command, $.subshell)),
+      seq(
+        '!',
+        choice(prec(2, $.command), prec(1, $.variable_assignment), $.test_command, $.subshell, $.compound_statement)
+      ),
 
     test_command: ($) =>
       prec(
@@ -634,7 +603,7 @@ module.exports = grammar({
         choice(
           seq('[', optional(choice($._expression, $.redirected_statement)), ']'),
           seq('[[', $._test_condition, ']]'),
-          seq('((', optional($._expression), '))')
+          seq('((', optional($.arithmetic_base), commaSep($._arithmetic_expression), '))')
         )
       ),
 
@@ -830,8 +799,8 @@ module.exports = grammar({
     _param_arithmetic_unary_expression: ($) =>
       choice(
         prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '++', '--')), $._param_arithmetic_expression)),
-        prec(PREC.UNARY, seq(field('operator', tokenLiterals(1, '-', '+', '~')), $._param_arithmetic_expression)),
-        prec.right(PREC.UNARY, seq(field('operator', '!'), $._param_arithmetic_expression))
+        prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '-', '+', '~')), $._param_arithmetic_expression)),
+        prec.right(PREC.PREFIX, seq(field('operator', '!'), $._param_arithmetic_expression))
       ),
 
     _param_arithmetic_postfix_expression: ($) =>
@@ -1097,26 +1066,12 @@ module.exports = grammar({
 
     _expansion_or_variable: ($) => choice($.expansion, $.variable_ref),
 
-    _dollar_arithmetic_expansion: ($) =>
-      prec(
-        4,
-        choice(
-          seq(
-            alias(seq(sym('_bare_dollar'), '(('), '$(('),
-            optional($.arithmetic_base),
-            commaSep1($._arithmetic_expression),
-            '))'
-          ),
-          seq(alias(seq(sym('_bare_dollar'), '['), '$['), $._arithmetic_expression, ']')
-        )
-      ),
-
     arithmetic_expansion: ($) =>
       prec(
         4,
         choice(
           seq(
-            choice(alias(seq(sym('_bare_dollar'), '(('), '$(('), '(('),
+            alias(seq(sym('_bare_dollar'), '(('), '$(('),
             optional($.arithmetic_base),
             commaSep1($._arithmetic_expression),
             '))'
@@ -1257,15 +1212,13 @@ module.exports = grammar({
           alias(sym('_arithmetic_word'), $.word),
           alias($._arithmetic_subscript, $.subscript),
           alias($._arithmetic_number, $.number),
+          alias($._arithmetic_expanded_number, $.number),
+          alias(token.nonkeyword('?'), $.word),
           sym('arithmetic_char_code'),
           $.arithmetic_expansion,
-          $.number,
-          $.subscript,
           $.variable_ref,
           $.expansion,
-          sym('variable_name'),
-          $.string,
-          $._word_or_word_with_colon
+          $.string
         )
       ),
 
@@ -1276,18 +1229,17 @@ module.exports = grammar({
         PREC.TERNARY,
         seq(
           field('condition', $._arithmetic_expression),
-          '?',
+          token.nonkeyword('?'),
           field('consequence', $._arithmetic_expression),
-          ':',
+          token.nonkeyword(':'),
           field('alternative', $._arithmetic_expression)
         )
       ),
 
     _arithmetic_unary_expression: ($) =>
-      choice(
-        prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '++', '--')), $._arithmetic_expression)),
-        prec(PREC.UNARY, seq(field('operator', tokenLiterals(1, '-', '+', '~')), $._arithmetic_expression)),
-        prec.right(PREC.UNARY, seq(field('operator', '!'), $._arithmetic_expression))
+      prec(
+        PREC.PREFIX,
+        seq(field('operator', arithmeticOperators('++', '--', '-', '+', '~', '!')), $._arithmetic_expression)
       ),
 
     _arithmetic_postfix_expression: ($) =>
@@ -1319,6 +1271,10 @@ module.exports = grammar({
         )
       ),
 
+    // 10#$month: an expansion supplies the digits
+    _arithmetic_expanded_number: ($) =>
+      seq(token.nonkeyword(prec(1, /[0-9]+#/)), choice($.variable_ref, $.expansion, $.command_substitution)),
+
     _arithmetic_number: () =>
       token.nonkeyword(
         prec(
@@ -1334,8 +1290,8 @@ module.exports = grammar({
       prec(
         2,
         seq(
-          field('name', choice($.word, alias(sym('_arithmetic_word'), $.word))),
-          token.immediate('('),
+          field('name', alias(sym('_arithmetic_word'), $.word)),
+          '(',
           optional(
             seq(
               field('argument', $._arithmetic_expression),
@@ -1396,7 +1352,7 @@ module.exports = grammar({
               $.variable_ref,
               $.command_substitution,
 
-              alias($._dollar_arithmetic_expansion, $.arithmetic_expansion)
+              $.arithmetic_expansion
             ),
             optional(sym('_concat'))
           )
@@ -1966,7 +1922,7 @@ function commaSep(rule) {
 
 /** @param {RuleOrLiteral} rule */
 function commaSep1(rule) {
-  return seq(rule, repeat(seq(',', rule)));
+  return seq(rule, repeat(seq(token.nonkeyword(','), rule)));
 }
 
 /**
@@ -1984,42 +1940,51 @@ function tokenLiterals(precedence, ...literals) {
  */
 function createBinaryExpression(operators, operand, specialCases = []) {
   return choice(
-    ...operators.map(([operator, precedence]) => {
+    ...operators.map(([operator, precedence, associativity = 'left']) => {
       const expression = seq(field('left', operand), field('operator', operator), field('right', operand));
-      return operator === '**' ? prec.right(precedence, expression) : prec.left(precedence, expression);
+      return prec[associativity](precedence, expression);
     }),
     ...specialCases
   );
 }
 
 /**
- * @param {'expression' | 'arithmetic' | 'for'} context
+ * @param {'expression' | 'arithmetic'} context
  * @returns {OperatorTable}
  */
 function operatorTable(context) {
+  const precedences = context === 'expression' ? PREC : ARITHMETIC_PREC;
   // Zsh words may contain punctuation. Arithmetic operators must also
   // match next to operands, for example the minus sign in OPTIND-1.
-  const operator = context === 'expression' ? choice : arithmeticOperators;
-  const loop = context === 'for';
-  /** @type {OperatorTable} */
-  const table = [[operator('+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '^=', '|='), PREC.UPDATE]];
-  if (!loop) table.push([choice('=', '=~'), PREC.ASSIGN]);
+  const operator = context === 'expression' ? choiceOrOnly : arithmeticOperators;
   return [
-    ...table,
-    [loop ? choice('||', '-o') : '||', PREC.LOGICAL_OR],
-    [loop ? choice('&&', '-a') : '&&', PREC.LOGICAL_AND],
-    ['|', PREC.BITWISE_OR],
-    ['^', PREC.BITWISE_XOR],
-    ['&', PREC.BITWISE_AND],
-    [choice('==', '!='), PREC.EQUALITY],
-    [operator('<', '>', '<=', '>='), PREC.COMPARE],
-    [choice('<<', '>>'), PREC.SHIFT],
-    [operator('+', '-'), PREC.ADD],
-    [operator('*', '/', '%'), PREC.MULTIPLY],
-    ['**', PREC.EXPONENT],
+    [operator('+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '^=', '|='), precedences.UPDATE, 'right'],
+    [context === 'expression' ? choice('=', '=~') : operator('='), precedences.ASSIGN, 'right'],
+    [operator('||'), precedences.LOGICAL_OR],
+    [operator('&&'), precedences.LOGICAL_AND],
+    [operator('|'), precedences.BITWISE_OR],
+    [operator('^'), precedences.BITWISE_XOR],
+    [operator('&'), precedences.BITWISE_AND],
+    [operator('==', '!='), precedences.EQUALITY],
+    [operator('<', '>', '<=', '>='), precedences.COMPARE],
+    [operator('<<', '>>'), precedences.SHIFT],
+    [operator('+', '-'), precedences.ADD],
+    [operator('*', '/', '%'), precedences.MULTIPLY],
+    [operator('**'), precedences.EXPONENT, 'right'],
   ];
 }
-/** @param {...string} operators */
-function arithmeticOperators(...operators) {
-  return choice(...operators.map((operator) => token.nonkeyword(operator)));
+/**
+ * @param {string} first
+ * @param {...string} rest
+ */
+function arithmeticOperators(first, ...rest) {
+  return choiceOrOnly(token.nonkeyword(first), ...rest.map((operator) => token.nonkeyword(operator)));
+}
+
+/**
+ * @param {RuleOrLiteral} first
+ * @param {...RuleOrLiteral} rest
+ */
+function choiceOrOnly(first, ...rest) {
+  return rest.length === 0 ? first : choice(first, ...rest);
 }
