@@ -2064,9 +2064,8 @@ after_concat:
         // preceedes
         if (lexer->lookahead == '(' &&
             ((valid_symbols[OPENING_PAREN] || valid_symbols[FUNCTION_PARENS] ||
-              // for ((i=0; ...: only a name or `((` may follow `for`
+              // for ((, } elif ((, [[ a -gt ((: no single `(` may stand there
               (valid_symbols[DOUBLE_OPENING_PAREN] &&
-               valid_symbols[SIMPLE_VARIABLE_NAME] &&
                !in_parameter_expansion(scanner))) &&
              (was_just_bare_dollar || !valid_symbols[REGEX_NO_SPACE]))) {
             advance(lexer);
@@ -2120,9 +2119,11 @@ after_concat:
             } else if (lexer->lookahead == '(' &&
                        valid_symbols[DOUBLE_OPENING_PAREN] &&
                        // [[ a || (( -n $x ) && b ) ]]: inside [[ ]] "((" is
-                       // two nested groups, not arithmetic. Same inside
+                       // two nested groups, not arithmetic, except after an
+                       // operator, where no group may start. Same inside
                        // arithmetic: (( x + ((a == 1) ? b : c) )).
-                       get_current_context(scanner) != CTX_TEST &&
+                       (get_current_context(scanner) != CTX_TEST ||
+                        !valid_symbols[OPENING_PAREN]) &&
                        get_current_context(scanner) != CTX_ARITHMETIC) {
                 advance(lexer);
                 lexer->mark_end(lexer);

@@ -1313,6 +1313,10 @@
                 },
                 {
                   "type": "SYMBOL",
+                  "name": "negated_command"
+                },
+                {
+                  "type": "SYMBOL",
                   "name": "list"
                 }
               ]
@@ -2924,14 +2928,45 @@
                 "type": "FIELD",
                 "name": "right",
                 "content": {
-                  "type": "SYMBOL",
-                  "name": "_literal"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_literal"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_test_arithmetic"
+                      },
+                      "named": true,
+                      "value": "arithmetic_expansion"
+                    }
+                  ]
                 }
               }
             ]
           }
         ]
       }
+    },
+    "_test_arithmetic": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "(("
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_arithmetic_expression"
+        },
+        {
+          "type": "STRING",
+          "value": "))"
+        }
+      ]
     },
     "_test_pattern": {
       "type": "CHOICE",
@@ -8388,8 +8423,11 @@
                       "type": "SEQ",
                       "members": [
                         {
-                          "type": "STRING",
-                          "value": ","
+                          "type": "NONKEYWORD_TOKEN",
+                          "content": {
+                            "type": "STRING",
+                            "value": ","
+                          }
                         },
                         {
                           "type": "FIELD",

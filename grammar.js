@@ -418,7 +418,7 @@ module.exports = grammar({
     _condition: ($) =>
       choice(
         $._terminated_statement,
-        seq(optional($._terminated_statement), choice($.test_command, $.compound_statement, $.list))
+        seq(optional($._terminated_statement), choice($.test_command, $.compound_statement, $.negated_command, $.list))
       ),
 
     if_statement: ($) =>
@@ -652,10 +652,13 @@ module.exports = grammar({
           seq(
             field('left', $._literal),
             field('operator', choice(sym('test_operator'), '<', '>')),
-            field('right', $._literal)
+            field('right', choice($._literal, alias($._test_arithmetic, $.arithmetic_expansion)))
           )
         )
       ),
+
+    // [[ $a -gt ((b + 2)) ]]: numeric operands are arithmetic
+    _test_arithmetic: ($) => seq('((', $._arithmetic_expression, '))'),
 
     _test_pattern: ($) =>
       choice(
@@ -1295,7 +1298,7 @@ module.exports = grammar({
           optional(
             seq(
               field('argument', $._arithmetic_expression),
-              repeat(seq(',', field('argument', $._arithmetic_expression)))
+              repeat(seq(token.nonkeyword(','), field('argument', $._arithmetic_expression)))
             )
           ),
           ')'

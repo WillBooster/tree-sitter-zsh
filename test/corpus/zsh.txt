@@ -667,3 +667,47 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
         right: (number
           (variable_ref
             (simple_variable_name)))))))
+
+========================
+Arithmetic conditions and operands
+========================
+
+if ! [[ $a -gt (( b + 2 )) ]] then c; fi
+if (( a )) { b } elif (( max(1,b[1],c) )) { d }
+
+---
+
+(program
+  (if_statement
+    condition: (negated_command
+      (test_command
+        (binary_expression
+          left: (variable_ref
+            (simple_variable_name))
+          operator: (test_operator)
+          right: (arithmetic_expansion
+            (binary_expression
+              left: (word)
+              right: (number))))))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))
+      (elif_clause
+        condition: (test_command
+          (arithmetic_call
+            name: (word)
+            argument: (number)
+            argument: (subscript
+              name: (variable_name)
+              index: (number))
+            argument: (word)))
+        (command
+          name: (command_name
+            (word)))))))
