@@ -6566,6 +6566,15 @@
           "value": "regex"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_literal_dollar"
+          },
+          "named": true,
+          "value": "regex"
+        },
+        {
           "type": "SYMBOL",
           "name": "word"
         },

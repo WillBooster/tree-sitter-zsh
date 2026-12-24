@@ -971,3 +971,29 @@ time a | b && c
       (variable_assignment
         name: (variable_name)
         value: (number)))))
+
+========================
+Regular expressions that end in a dollar sign after an expansion
+========================
+
+[[ ! $a =~ ^${b}$ && $c =~ $(d)$ ]]
+
+---
+
+(program
+  (test_command
+    (binary_expression
+      left: (unary_expression
+        (binary_expression
+          left: (variable_ref
+            (simple_variable_name))
+          right: (regex)))
+      right: (binary_expression
+        left: (variable_ref
+          (simple_variable_name))
+        right: (concatenation
+          (command_substitution
+            (command
+              name: (command_name
+                (word))))
+          (regex))))))
