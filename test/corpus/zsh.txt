@@ -316,6 +316,7 @@ for key in a; print $key
 function noop { ; }
 for name other
     in a b; do print $name; done
+for x in a b; { print $x } > out
 
 ---
 
@@ -367,4 +368,17 @@ for name other
         name: (command_name
           (word))
         argument: (variable_ref
-          (simple_variable_name))))))
+          (simple_variable_name)))))
+  (redirected_statement
+    body: (for_statement
+      variable: (simple_variable_name)
+      value: (word)
+      value: (word)
+      body: (compound_statement
+        (command
+          name: (command_name
+            (word))
+          argument: (variable_ref
+            (simple_variable_name)))))
+    redirect: (file_redirect
+      destination: (word))))
