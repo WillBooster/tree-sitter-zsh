@@ -929,6 +929,11 @@ static inline bool is_subscript_word_char(int32_t c) {
     return iswalnum(c) || (c && strchr("_.,:+=@%/-", (int)c) != NULL);
 }
 
+static inline bool is_subscript_key_char(int32_t c) {
+    return is_subscript_word_char(c) || (c && strchr(" \t*#", (int)c) != NULL);
+}
+
+// code-gauge-allow functionCognitiveComplexity -- one pass over a character class; splitting it hides the state machine
 // Whether the text up to ']' is a key of an associative array that the rules
 // for an arithmetic index can't read: it holds a blank between two words, a
 // '#' after a name (16#ff is a number), or a leading '@' or '*' that isn't the
@@ -938,25 +943,28 @@ static bool scan_subscript_key(TSLexer *lexer) {
     if (iswspace(first)) {
         return false; // [ a b ]: a test command
     }
+    enum { OPERATOR, NUMBER, NAME } last = OPERATOR;
     bool is_key = false;
-    bool in_name = false;
-    bool after_word = false;
     bool after_blank = false;
     uint32_t length = 0;
-    while (is_subscript_word_char(lexer->lookahead) ||
-           (lexer->lookahead && strchr(" \t*#", (int)lexer->lookahead))) {
+    for (; is_subscript_key_char(lexer->lookahead); advance(lexer), length++) {
         int32_t c = lexer->lookahead;
         if (c == ' ' || c == '\t') {
             after_blank = true;
-        } else {
-            bool is_word = iswalnum(c) || c == '_';
-            is_key |= after_word && (after_blank ? is_word : in_name && c == '#');
-            in_name = is_word && ((after_word && !after_blank) ? in_name : !iswdigit(c));
-            after_word = is_word;
-            after_blank = false;
+            continue;
         }
-        length++;
-        advance(lexer);
+        bool is_word = iswalnum(c) || c == '_';
+        if (after_blank) {
+            is_key |= is_word && last != OPERATOR;
+            last = OPERATOR;
+        }
+        is_key |= c == '#' && last == NAME;
+        if (!is_word) {
+            last = OPERATOR;
+        } else if (last == OPERATOR) {
+            last = iswdigit(c) ? NUMBER : NAME;
+        }
+        after_blank = false;
     }
     return lexer->lookahead == ']' &&
            (is_key || (length > 1 && (first == '@' || first == '*')));
