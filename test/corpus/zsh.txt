@@ -1235,3 +1235,36 @@ a=${1:?usage: b <c> (d)} e="${1:-x & y}"
               (word)
               (word)
               (word))))))))
+
+========================
+Blanks in parameter patterns after an expansion
+========================
+
+a=${b##$c *} d=${e/"$f" g/$h i}
+
+---
+
+(program
+  (variable_assignments
+    (variable_assignment
+      name: (variable_name)
+      value: (expansion
+        (expansion_pattern
+          name: (simple_variable_name)
+          pattern: (concatenation
+            (dollar_variable
+              (simple_variable_name))
+            (regex)))))
+    (variable_assignment
+      name: (variable_name)
+      value: (expansion
+        (expansion_pattern
+          name: (simple_variable_name)
+          pattern: (concatenation
+            (string
+              (variable_ref
+                (simple_variable_name)))
+            (regex))
+          replacement: (variable_ref
+            (simple_variable_name))
+          replacement: (regex))))))

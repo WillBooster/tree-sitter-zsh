@@ -76,7 +76,8 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Completion/Linux/Command/_ipset \
   Functions/Misc/zrecompile \
   Functions/Zle/bracketed-paste-magic \
-  Completion/Unix/Type/_canonical_paths
+  Completion/Unix/Type/_canonical_paths \
+  Completion/Unix/Command/_zfs
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
   wsfun.zsh
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
