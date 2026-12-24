@@ -582,7 +582,7 @@ module.exports = grammar({
     _function_word_concatenation: ($) => seq($.word, repeat1(seq(sym('_concat'), $._function_name_piece))),
 
     _function_name_piece: ($) =>
-      choice($.word, $.string, $._expansion_or_variable, alias($._special_character, $.word)),
+      choice($.word, $.string, $.raw_string, $._expansion_or_variable, alias($._special_character, $.word)),
 
     compound_statement_no_always: ($) =>
       prec(

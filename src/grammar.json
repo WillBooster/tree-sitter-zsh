@@ -2899,6 +2899,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "raw_string"
+        },
+        {
+          "type": "SYMBOL",
           "name": "_expansion_or_variable"
         },
         {
