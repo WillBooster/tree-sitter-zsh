@@ -58,7 +58,8 @@ pin zsh-users/zsh-completions 8052f273b09baf70d9049f829d93b646e31b3c40 \
 pin hideaki-h/zsh_completion_framework e0039fedadc5e40fa020b2642328fd55b144c229 \
   zsh/do.git-do/clone
 pin zthxxx/jovial 530011bcf7e014059fe781f7ebcd624b485f3c8d \
-  jovial.zsh-theme
+  jovial.zsh-theme \
+  jovial.plugin.zsh
 pin Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019 \
   lib/zsh-ls-colors/demo \
   lib/-ftb-fzf

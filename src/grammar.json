@@ -305,6 +305,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "timed_command"
+        },
+        {
+          "type": "SYMBOL",
           "name": "for_statement"
         },
         {
@@ -398,6 +402,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "timed_command"
+        },
+        {
+          "type": "SYMBOL",
           "name": "for_statement"
         },
         {
@@ -487,6 +495,10 @@
           {
             "type": "SYMBOL",
             "name": "negated_command"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "timed_command"
           },
           {
             "type": "SYMBOL",
@@ -2580,37 +2592,86 @@
           "value": "!"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "PREC",
-              "value": 2,
-              "content": {
+          "type": "SYMBOL",
+          "name": "_prefixed_command"
+        }
+      ]
+    },
+    "timed_command": {
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "time"
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
                 "type": "SYMBOL",
-                "name": "command"
+                "name": "_prefixed_command"
+              },
+              {
+                "type": "BLANK"
               }
-            },
-            {
-              "type": "PREC",
-              "value": 1,
-              "content": {
-                "type": "SYMBOL",
-                "name": "variable_assignment"
-              }
-            },
-            {
-              "type": "SYMBOL",
-              "name": "test_command"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "subshell"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "compound_statement"
-            }
-          ]
+            ]
+          }
+        ]
+      }
+    },
+    "_prefixed_command": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PREC",
+          "value": 2,
+          "content": {
+            "type": "SYMBOL",
+            "name": "command"
+          }
+        },
+        {
+          "type": "PREC",
+          "value": 1,
+          "content": {
+            "type": "SYMBOL",
+            "name": "variable_assignment"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "test_command"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "subshell"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "compound_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "declaration_command"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "unset_command"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "function_definition"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "if_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_control_statement"
         }
       ]
     },
@@ -3534,68 +3595,59 @@
             }
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "PREC",
-                "value": 4,
-                "content": {
-                  "type": "REPEAT",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "FIELD",
-                        "name": "argument",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_literal"
-                        }
-                      },
-                      {
-                        "type": "FIELD",
-                        "name": "argument",
-                        "content": {
-                          "type": "SEQ",
+            "type": "PREC",
+            "value": 4,
+            "content": {
+              "type": "REPEAT",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "argument",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_literal"
+                    }
+                  },
+                  {
+                    "type": "FIELD",
+                    "name": "argument",
+                    "content": {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "CHOICE",
                           "members": [
                             {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "STRING",
-                                  "value": "=~"
-                                },
-                                {
-                                  "type": "STRING",
-                                  "value": "=="
-                                }
-                              ]
+                              "type": "STRING",
+                              "value": "=~"
                             },
                             {
-                              "type": "CHOICE",
-                              "members": [
-                                {
-                                  "type": "SYMBOL",
-                                  "name": "_literal"
-                                },
-                                {
-                                  "type": "SYMBOL",
-                                  "name": "regex"
-                                }
-                              ]
+                              "type": "STRING",
+                              "value": "=="
+                            }
+                          ]
+                        },
+                        {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_literal"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "regex"
                             }
                           ]
                         }
-                      }
-                    ]
+                      ]
+                    }
                   }
-                }
-              },
-              {
-                "type": "SYMBOL",
-                "name": "subshell"
+                ]
               }
-            ]
+            }
           }
         ]
       }

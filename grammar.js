@@ -242,6 +242,7 @@ module.exports = grammar({
         $.unset_command,
         $.test_command,
         $.negated_command,
+        $.timed_command,
         $.for_statement,
         $.foreach_statement,
         $.terse_for_statement,
@@ -268,6 +269,7 @@ module.exports = grammar({
         $.unset_command,
         $.test_command,
         $.negated_command,
+        $.timed_command,
         $.for_statement,
         $.foreach_statement,
         $.terse_for_statement,
@@ -296,6 +298,7 @@ module.exports = grammar({
           $.unset_command,
           $.test_command,
           $.negated_command,
+          $.timed_command,
           $.for_statement,
           $.foreach_statement,
           $.terse_for_statement,
@@ -628,10 +631,22 @@ module.exports = grammar({
 
     list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
 
-    negated_command: ($) =>
-      seq(
-        '!',
-        choice(prec(2, $.command), prec(1, $.variable_assignment), $.test_command, $.subshell, $.compound_statement)
+    negated_command: ($) => seq('!', $._prefixed_command),
+
+    timed_command: ($) => prec.right(seq('time', optional($._prefixed_command))),
+
+    _prefixed_command: ($) =>
+      choice(
+        prec(2, $.command),
+        prec(1, $.variable_assignment),
+        $.test_command,
+        $.subshell,
+        $.compound_statement,
+        $.declaration_command,
+        $.unset_command,
+        $.function_definition,
+        $.if_statement,
+        $._control_statement
       ),
 
     test_command: ($) =>
@@ -765,18 +780,15 @@ module.exports = grammar({
         seq(
           prec(4, repeat(choice($.variable_assignment, field('redirect', $._redirect)))),
           field('name', $.command_name),
-          choice(
-            prec(
-              4,
-              repeat(
-                choice(
-                  field('argument', $._literal),
+          prec(
+            4,
+            repeat(
+              choice(
+                field('argument', $._literal),
 
-                  field('argument', seq(choice('=~', '=='), choice($._literal, sym('regex'))))
-                )
+                field('argument', seq(choice('=~', '=='), choice($._literal, sym('regex'))))
               )
-            ),
-            $.subshell
+            )
           )
         )
       ),
