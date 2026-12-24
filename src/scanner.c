@@ -73,6 +73,7 @@ enum TokenType {
     MODIFIER_OTHER, // :fs#a#b# :F:2:s/a/b/ :s#a#b#: a modifier read whole
     BRACE_ELSE,     // `} else` of a short if, one token
     BRACE_ELIF,     // `} elif` of a short if, one token
+    FUNCTION_PARENS, // the () after a function name: a_${b}() a"$1"()
     ERROR_RECOVERY,
 };
 
@@ -327,21 +328,34 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
-// The rest of a function name with ':' in it (zinit::setup, :helper,
-// _whois:whois.nic.ad.jp), when '()' follows. Called where the
-// VARIABLE_NAME handler would decline anyway, so a 'no' costs nothing.
-static bool scan_function_name(TSLexer *lexer) {
+// A function name with ':' in it, read whole (zinit::setup, :helper,
+// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
+// keyword an assignment or a command could stand there, so '()' must follow.
+// A quote, expansion or brace that continues the name leaves it to the
+// grammar's concatenation.
+static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
+    bool saw_colon = false;
     for (;;) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer) || iswspace(c) || c == '(' || c == ')' ||
-            c == '<' || c == '>' || c == ';' || c == '&' || c == '|' ||
-            c == '\'' || c == '"' || c == '`' || c == '$' || c == '\\' ||
-            c == '{' || c == '}' || c == '[' || c == ']') {
+            c == '<' || c == '>' || c == ';' || c == '&' || c == '|') {
             break;
         }
+        if (c == '\'' || c == '"' || c == '`' || c == '$' || c == '\\' ||
+            c == '{' || c == '}' || c == '[' || c == ']') {
+            return false;
+        }
+        saw_colon = saw_colon || c == ':';
         advance(lexer);
     }
+    if (!saw_colon) {
+        return false;
+    }
     lexer->mark_end(lexer);
+    lexer->result_symbol = FUNCTION_NAME;
+    if (!valid_symbols[VARIABLE_NAME]) {
+        return true;
+    }
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
         advance(lexer);
     }
@@ -352,11 +366,7 @@ static bool scan_function_name(TSLexer *lexer) {
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
         advance(lexer);
     }
-    if (lexer->lookahead != ')') {
-        return false;
-    }
-    lexer->result_symbol = FUNCTION_NAME;
-    return true;
+    return lexer->lookahead == ')';
 }
 
 // Note that a name token ends here (the lexer is at its end). The flag
@@ -1865,6 +1875,13 @@ after_concat:
         skip_wsnl_continuation(lexer);
         if (lexer->lookahead == '{') {
             advance(lexer);
+            // Where a function name may stand, `{` starts a block only as a
+            // word of its own or an empty block: function {a,b}_x() defines
+            // a_x and b_x, function noop {} an empty function.
+            if (valid_symbols[FUNCTION_PARENS] && !iswspace(lexer->lookahead) &&
+                lexer->lookahead != '}') {
+                return false;
+            }
             lexer->result_symbol = BRACE_START;
             lexer->mark_end(lexer);
             // This is ${...} - increment expansion depth
@@ -1935,9 +1952,13 @@ after_concat:
     // Inside "..." a '(' is only syntax right after '$' ($( $(( ); otherwise
     // it's string content: "((${x})|)" must not become an arithmetic "((".
     if ((valid_symbols[OPENING_PAREN] || valid_symbols[DOUBLE_OPENING_PAREN] ||
-         valid_symbols[ZSH_EXTENDED_GLOB_FLAGS]) &&
+         valid_symbols[ZSH_EXTENDED_GLOB_FLAGS] ||
+         valid_symbols[FUNCTION_PARENS]) &&
         !in_error_recovery(valid_symbols) &&
-        (was_just_bare_dollar || get_current_context(scanner) != CTX_STRING)) {
+        // A function name never stands in string content, so FUNCTION_PARENS
+        // needs no context: a case arm's `)` pops the context of "$(".
+        (was_just_bare_dollar || get_current_context(scanner) != CTX_STRING ||
+         valid_symbols[FUNCTION_PARENS])) {
         // Blank before the '(' means it starts a word ((#q)foo: flags);
         // directly after pattern text it can be a qualifier (*(#qN)).
         // Earlier handlers may already have skipped the blank, so use the
@@ -1947,10 +1968,19 @@ after_concat:
         // If a regex is allowed, only proceed with analysis if a bare_dollar
         // preceedes
         if (lexer->lookahead == '(' &&
-            (valid_symbols[OPENING_PAREN] &&
+            ((valid_symbols[OPENING_PAREN] || valid_symbols[FUNCTION_PARENS]) &&
              (was_just_bare_dollar || !valid_symbols[REGEX_NO_SPACE]))) {
             advance(lexer);
             lexer->mark_end(lexer);
+
+            // An empty qualifier list isn't a qualifier: after a name it
+            // defines a function.
+            if (lexer->lookahead == ')' && valid_symbols[FUNCTION_PARENS]) {
+                advance(lexer);
+                lexer->mark_end(lexer);
+                lexer->result_symbol = FUNCTION_PARENS;
+                return true;
+            }
 
             // $a[(i)pat]: try subscript flags. If they don't match, the
             // marked token is still the single '(' and the OPENING_PAREN
@@ -2486,7 +2516,7 @@ after_concat:
     }
 
     if ((valid_symbols[VARIABLE_NAME] || valid_symbols[FILE_DESCRIPTOR] ||
-         valid_symbols[HEREDOC_ARROW]) &&
+         valid_symbols[HEREDOC_ARROW] || valid_symbols[FUNCTION_NAME]) &&
         !valid_symbols[REGEX_NO_SLASH] && !in_error_recovery(valid_symbols)) {
         for (;;) {
             if ((lexer->lookahead == ' ' || lexer->lookahead == '\t' ||
@@ -2524,6 +2554,15 @@ after_concat:
             } else {
                 break;
             }
+        }
+
+        // After `function` (no assignment can stand there) a name may
+        // start with any character: function plugin-template::main {
+        if (valid_symbols[FUNCTION_NAME] && !valid_symbols[VARIABLE_NAME] &&
+            lexer->lookahead > 0 && !iswspace(lexer->lookahead) &&
+            !(lexer->lookahead < 128 &&
+              strchr("'\"`$\\{}[]()<>;&|", lexer->lookahead))) {
+            return scan_function_name(lexer, valid_symbols);
         }
 
         context_type_t ctx = get_current_context(scanner);
@@ -2615,7 +2654,7 @@ after_concat:
                 goto brace_start;
             }
             if (lexer->lookahead == ':' && valid_symbols[FUNCTION_NAME]) {
-                return scan_function_name(lexer);
+                return scan_function_name(lexer, valid_symbols);
             }
             if (valid_symbols[EXPANSION_WORD]) {
                 goto expansion_word;
@@ -2647,7 +2686,7 @@ after_concat:
         }
 
         if (valid_symbols[FUNCTION_NAME] && lexer->lookahead == ':') {
-            return scan_function_name(lexer);
+            return scan_function_name(lexer, valid_symbols);
         }
 
         if (valid_symbols[VARIABLE_NAME]) {

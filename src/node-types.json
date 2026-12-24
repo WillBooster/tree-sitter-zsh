@@ -5329,6 +5329,10 @@
             "named": true
           },
           {
+            "type": "glob_pattern",
+            "named": true
+          },
+          {
             "type": "variable_ref",
             "named": true
           },
@@ -8190,6 +8194,10 @@
   },
   {
     "type": "((",
+    "named": false
+  },
+  {
+    "type": "()",
     "named": false
   },
   {
