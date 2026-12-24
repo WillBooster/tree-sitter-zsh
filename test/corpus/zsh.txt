@@ -577,6 +577,7 @@ Arithmetic operators, assignments and calls with Zsh precedence
 
 (( i=1,j = -k + 2 ** 3, 1 << n - 1 ))
 if ! { a || (( ! ? )) } || b; then c; fi
+(( a ? 1 : b ? 2 : 3 ))
 for (( i=1, j=2; i <= list[size] && !done; ++i, j=3 )); do a; done
 print $(( min(max(a, 1), b - c) + 10#$month ))
 
@@ -617,6 +618,14 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
     (command
       name: (command_name
         (word))))
+  (test_command
+    (ternary_expression
+      condition: (word)
+      consequence: (number)
+      alternative: (ternary_expression
+        condition: (word)
+        consequence: (number)
+        alternative: (number))))
   (c_style_for_statement
     initializer: (binary_expression
       left: (word)

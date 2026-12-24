@@ -785,7 +785,7 @@ module.exports = grammar({
       createBinaryExpression(OPERATOR_TABLES.ARITHMETIC, $._param_arithmetic_expression),
 
     _param_arithmetic_ternary_expression: ($) =>
-      prec.left(
+      prec.right(
         PREC.TERNARY,
         seq(
           field('condition', $._param_arithmetic_expression),
@@ -1225,7 +1225,7 @@ module.exports = grammar({
     _arithmetic_binary_expression: ($) => createBinaryExpression(OPERATOR_TABLES.ARITHMETIC, $._arithmetic_expression),
 
     _arithmetic_ternary_expression: ($) =>
-      prec.left(
+      prec.right(
         PREC.TERNARY,
         seq(
           field('condition', $._arithmetic_expression),
