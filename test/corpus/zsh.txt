@@ -777,6 +777,7 @@ function () { b }
 private cat a/b
 private "$a/b"
 private c d=1
+private=1 private[2]+=3
 
 ---
 
@@ -808,4 +809,13 @@ private c d=1
     argument: (word)
     (variable_assignment
       name: (variable_name)
+      value: (number)))
+  (variable_assignments
+    (variable_assignment
+      name: (variable_name)
+      value: (number))
+    (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (number))
       value: (number))))

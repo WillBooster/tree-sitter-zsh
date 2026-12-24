@@ -41,7 +41,8 @@ pin() {
 }
 
 # Each pinned script is available under the MIT license, except _openssl of zsh-completions (BSD-3-Clause), the scripts of
-# zsh (MIT-Modern-Variant, but some other files there are under the GPL) and wsfun.zsh of zwsh (GPL-3.0).
+# zsh (MIT-Modern-Variant, but some other files there are under the GPL), wsfun.zsh of zwsh (GPL-3.0) and ip.zsh of
+# shell-config (Apache-2.0).
 checkout ohmyzsh/ohmyzsh 00c141115932577ef6b619e18e9238bf3ffdb283
 checkout sorin-ionescu/prezto a7c61670c3492358bfe1dd793cb891987bbb4f49
 checkout romkatv/powerlevel10k 00919c410b0b831044202028b0d77caa1a3a2f5a
@@ -80,6 +81,8 @@ pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
   functions/.znap.ignore
 pin ModinMobileSTS/Sts2MobileLauncher 78802ff16443eaca859206318fe6bc1b1698dcea \
   tools/debug/benchmark-gameplay.sh
+pin gordolio/shell-config 0de84672ac5595ee2279e843afbbe6d290cb39d7 \
+  zshconfig/personal.d/functions/ip.zsh
 pin digdat0/mkdd-nx 584cb02931c6e6fce3e5b5bb208fb9122d870283 \
   tools/release.sh
 

@@ -2862,7 +2862,8 @@ after_concat:
             return true;
         }
 
-        if (valid_symbols[PRIVATE] && private_match == PRIVATE_LENGTH) {
+        if (valid_symbols[PRIVATE] && private_match == PRIVATE_LENGTH &&
+            (lexer->lookahead == ' ' || lexer->lookahead == '\t')) {
             return scan_private(lexer);
         }
 
