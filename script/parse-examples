@@ -78,6 +78,8 @@ pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
   functions/.znap.clean \
   functions/.znap.ignore
+pin ModinMobileSTS/Sts2MobileLauncher 78802ff16443eaca859206318fe6bc1b1698dcea \
+  tools/debug/benchmark-gameplay.sh
 pin digdat0/mkdd-nx 584cb02931c6e6fce3e5b5bb208fb9122d870283 \
   tools/release.sh
 

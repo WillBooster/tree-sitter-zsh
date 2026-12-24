@@ -774,6 +774,9 @@ A function named private
 
 private() { a }
 function () { b }
+private cat a/b
+private "$a/b"
+private c d=1
 
 ---
 
@@ -788,4 +791,21 @@ function () { b }
     body: (compound_statement
       (command
         name: (command_name
-          (word))))))
+          (word)))))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)
+    argument: (word))
+  (command
+    name: (command_name
+      (word))
+    argument: (string
+      (variable_ref
+        (simple_variable_name))
+      (string_content)))
+  (declaration_command
+    argument: (word)
+    (variable_assignment
+      name: (variable_name)
+      value: (number))))

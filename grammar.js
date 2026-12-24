@@ -184,6 +184,7 @@ module.exports = grammar({
     sym('_in_after_newline'),
     sym('_subscript_key'),
     sym('_ternary_colon'),
+    sym('_private'),
     sym('__error_recovery'),
   ],
 
@@ -707,7 +708,16 @@ module.exports = grammar({
     declaration_command: ($) =>
       prec.left(
         seq(
-          choice('declare', 'typeset', 'export', 'readonly', 'local', 'private', 'integer', 'float'),
+          choice(
+            'declare',
+            'typeset',
+            'export',
+            'readonly',
+            'local',
+            alias(sym('_private'), 'private'),
+            'integer',
+            'float'
+          ),
           repeat(choice($.variable_assignment, field('argument', $._literal), field('redirect', $._redirect)))
         )
       ),

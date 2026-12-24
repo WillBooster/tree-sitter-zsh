@@ -77,6 +77,7 @@ enum TokenType {
     IN_AFTER_NEWLINE, // for a b<newline>in x y: `in` after line breaks
     SUBSCRIPT_KEY,    // $a[CONTAINER ID] a[keycap_#]=x $a[@b.c]: a key read whole
     TERNARY_COLON,    // (( a ? 1:total )): not the modifier `:t`
+    PRIVATE,          // private a b=1: not the call of a function `private`
     ERROR_RECOVERY,
 };
 
@@ -336,6 +337,11 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
+// A function name with ':' in it, read whole (zinit::setup, :helper,
+// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
+// keyword an assignment or a command could stand there, so '()' must follow.
+// A quote, expansion or brace that continues the name leaves it to the
+// grammar's concatenation.
 #define PRIVATE_LENGTH 7
 
 // The number of characters of `private` read so far, or more once they differ
@@ -345,27 +351,51 @@ static inline uint32_t match_private(uint32_t matched, int32_t c) {
                : PRIVATE_LENGTH + 1;
 }
 
-static bool end_function_name(TSLexer *lexer) {
+// `private` is no reserved word, so a script may define a function of that
+// name. It declares parameters if options and names follow, up to the first
+// assignment or the end of the command.
+static bool scan_private(TSLexer *lexer) {
     lexer->mark_end(lexer);
-    lexer->result_symbol = FUNCTION_NAME;
+    lexer->result_symbol = PRIVATE;
+    bool has_name = false;
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        advance(lexer);
+        do {
+            advance(lexer);
+        } while (lexer->lookahead == ' ' || lexer->lookahead == '\t');
+        bool is_option = !has_name && (lexer->lookahead == '-' ||
+                                       lexer->lookahead == '+');
+        if (is_option) {
+            advance(lexer);
+        } else if (iswalpha(lexer->lookahead) || lexer->lookahead == '_') {
+            has_name = true;
+        } else {
+            break;
+        }
+        while (iswalnum(lexer->lookahead) || lexer->lookahead == '_') {
+            advance(lexer);
+        }
+        if (!is_option && (lexer->lookahead == '=' ||
+                           lexer->lookahead == '+' ||
+                           lexer->lookahead == '[')) {
+            return true;
+        }
     }
-    if (lexer->lookahead != '(') {
-        return false;
+    switch (lexer->lookahead) {
+        case '\n':
+        case '\r':
+        case ';':
+        case '&':
+        case '|':
+        case ')':
+        case '}':
+        case '`':
+        case '#':
+            return has_name;
+        default:
+            return has_name && lexer->eof(lexer);
     }
-    advance(lexer);
-    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        advance(lexer);
-    }
-    return lexer->lookahead == ')';
 }
 
-// A function name with ':' in it, read whole (zinit::setup, :helper,
-// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
-// keyword an assignment or a command could stand there, so '()' must follow.
-// A quote, expansion or brace that continues the name leaves it to the
-// grammar's concatenation.
 static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
     bool saw_colon = false;
     for (;;) {
@@ -384,12 +414,22 @@ static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
     if (!saw_colon) {
         return false;
     }
+    lexer->mark_end(lexer);
+    lexer->result_symbol = FUNCTION_NAME;
     if (!valid_symbols[VARIABLE_NAME]) {
-        lexer->mark_end(lexer);
-        lexer->result_symbol = FUNCTION_NAME;
         return true;
     }
-    return end_function_name(lexer);
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
+    }
+    if (lexer->lookahead != '(') {
+        return false;
+    }
+    advance(lexer);
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
+    }
+    return lexer->lookahead == ')';
 }
 
 // Note that a name token ends here (the lexer is at its end). The flag
@@ -2822,17 +2862,12 @@ after_concat:
             return true;
         }
 
-        if (valid_symbols[FUNCTION_NAME]) {
-            if (lexer->lookahead == ':') {
-                return scan_function_name(lexer, valid_symbols);
-            }
-            // private() { ... }: a keyword of the grammar, but no reserved
-            // word, which `() { ... }` could follow, as in `then () {`
-            if (private_match == PRIVATE_LENGTH &&
-                (lexer->lookahead == '(' || lexer->lookahead == ' ' ||
-                 lexer->lookahead == '\t')) {
-                return end_function_name(lexer);
-            }
+        if (valid_symbols[PRIVATE] && private_match == PRIVATE_LENGTH) {
+            return scan_private(lexer);
+        }
+
+        if (valid_symbols[FUNCTION_NAME] && lexer->lookahead == ':') {
+            return scan_function_name(lexer, valid_symbols);
         }
 
         if (valid_symbols[VARIABLE_NAME]) {
