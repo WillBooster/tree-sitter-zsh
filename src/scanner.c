@@ -1876,8 +1876,10 @@ after_concat:
         if (lexer->lookahead == '{') {
             advance(lexer);
             // Where a function name may stand, `{` starts a block only as a
-            // word of its own: function {a,b}_x() defines a_x and b_x.
-            if (valid_symbols[FUNCTION_PARENS] && !iswspace(lexer->lookahead)) {
+            // word of its own or an empty block: function {a,b}_x() defines
+            // a_x and b_x, function noop {} an empty function.
+            if (valid_symbols[FUNCTION_PARENS] && !iswspace(lexer->lookahead) &&
+                lexer->lookahead != '}') {
                 return false;
             }
             lexer->result_symbol = BRACE_START;

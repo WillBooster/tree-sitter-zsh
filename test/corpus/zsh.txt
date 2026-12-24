@@ -209,6 +209,7 @@ function my-plugin::main
   :
 }
 run.step:${name} "$1"
+function noop {}
 
 ---
 
@@ -270,7 +271,10 @@ run.step:${name} "$1"
           name: (simple_variable_name))))
     argument: (string
       (variable_ref
-        (special_variable_name)))))
+        (special_variable_name))))
+  (function_definition
+    name: (word)
+    body: (compound_statement)))
 
 ========================
 Function definition in a case arm inside a quoted command substitution
