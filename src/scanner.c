@@ -336,6 +336,15 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
+#define PRIVATE_LENGTH 7
+
+// The number of characters of `private` read so far, or more once they differ
+static inline uint32_t match_private(uint32_t matched, int32_t c) {
+    return matched < PRIVATE_LENGTH && c == "private"[matched]
+               ? matched + 1
+               : PRIVATE_LENGTH + 1;
+}
+
 static bool end_function_name(TSLexer *lexer) {
     lexer->mark_end(lexer);
     lexer->result_symbol = FUNCTION_NAME;
@@ -2715,7 +2724,6 @@ after_concat:
             // Reset so the rejection block below can work as usual.
         }
 
-        bool may_be_comment = lexer->lookahead == '#';
         // no '*', '@', '?', '-', '$', '0', '_', '#'
         if (!valid_symbols[EXPANSION_WORD] &&
             (lexer->lookahead == '*' || lexer->lookahead == '@' ||
@@ -2767,6 +2775,7 @@ after_concat:
         }
 
         bool is_number = true;
+        uint32_t private_match = match_private(0, lexer->lookahead);
         if (iswdigit(lexer->lookahead)) {
             advance(lexer);
         } else if (iswalpha(lexer->lookahead) || lexer->lookahead == '_' ||
@@ -2791,6 +2800,9 @@ after_concat:
         }
 
         for (;;) {
+            if (iswalnum(lexer->lookahead) || lexer->lookahead == '_') {
+                private_match = match_private(private_match, lexer->lookahead);
+            }
             if (iswdigit(lexer->lookahead)) {
                 advance(lexer);
             } else if (iswalpha(lexer->lookahead) || lexer->lookahead == '_' ||
@@ -2814,8 +2826,9 @@ after_concat:
             if (lexer->lookahead == ':') {
                 return scan_function_name(lexer, valid_symbols);
             }
-            // private() { ... }: before '()' a keyword is a name
-            if (!may_be_comment &&
+            // private() { ... }: a keyword of the grammar, but no reserved
+            // word, which `() { ... }` could follow, as in `then () {`
+            if (private_match == PRIVATE_LENGTH &&
                 (lexer->lookahead == '(' || lexer->lookahead == ' ' ||
                  lexer->lookahead == '\t')) {
                 return end_function_name(lexer);

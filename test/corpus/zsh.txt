@@ -769,11 +769,11 @@ private -aU files=( ${dir}/*.zsh(N) ) names=()
       value: (array))))
 
 ========================
-Functions named like keywords
+A function named private
 ========================
 
 private() { a }
-time () { b }
+function () { b }
 
 ---
 
@@ -785,7 +785,6 @@ time () { b }
         name: (command_name
           (word)))))
   (function_definition
-    name: (word)
     body: (compound_statement
       (command
         name: (command_name
