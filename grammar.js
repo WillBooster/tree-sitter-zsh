@@ -411,7 +411,10 @@ module.exports = grammar({
     repeat_statement: ($) =>
       seq(
         'repeat',
-        field('count', choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion)),
+        field(
+          'count',
+          choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion, $.arithmetic_expansion)
+        ),
         choice(seq($._terminator, field('body', $.do_group)), $.compound_statement, prec.right(-2, $._statement))
       ),
 

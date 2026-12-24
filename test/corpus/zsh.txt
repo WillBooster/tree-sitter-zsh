@@ -1301,3 +1301,21 @@ if [[ a ]]; then; b; elif c; then ; d; else; e; fi
       (command
         name: (command_name
           (word))))))
+
+========================
+Repeat loops with an arithmetic count
+========================
+
+repeat $((a-1)) b+=c
+
+---
+
+(program
+  (repeat_statement
+    count: (arithmetic_expansion
+      (binary_expression
+        left: (word)
+        right: (number)))
+    (variable_assignment
+      name: (variable_name)
+      value: (word))))

@@ -1263,6 +1263,10 @@
               {
                 "type": "SYMBOL",
                 "name": "expansion"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "arithmetic_expansion"
               }
             ]
           }

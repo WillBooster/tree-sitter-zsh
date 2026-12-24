@@ -7171,6 +7171,10 @@
         "required": true,
         "types": [
           {
+            "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
             "type": "expansion",
             "named": true
           },
