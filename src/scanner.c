@@ -290,6 +290,8 @@ static bool scan_modifier_other(TSLexer *lexer) {
             return false;
         }
         lexer->advance(lexer, false);
+        // ${x:F[2]h}: a bracket closes the count, but not the text of `s[a[b[`
+        d = d == '[' ? ']' : d == '(' ? ')' : d == '<' ? '>' : d;
         if (!scan_to_delimiter(lexer, d)) {
             return false;
         }
@@ -1724,7 +1726,9 @@ after_concat:
                 end = false; // a ':' starting the replacement: s/x/:/
             }
         } else if (c == '/') {
-            end = false;
+            // $file:h/x: only a substitution has a '/' of its own
+            context_type_t ctx = get_current_context(scanner);
+            end = ctx != CTX_MODIFIER_SUBST && ctx != CTX_PARAMETER_PATTERN_SUBSTITUTE;
         } else if (valid_symbols[REGEX_NO_SLASH]) {
             end = lexer->eof(lexer) || iswspace(c) || c == '}' || c == ')' ||
                   c == '"' || c == '`' || c == ';' || c == '|' || c == '&' ||
