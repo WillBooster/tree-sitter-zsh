@@ -172,6 +172,7 @@ module.exports = grammar({
     sym('_brace_elif'),
     sym('_function_parens'),
     sym('_in_after_newline'),
+    sym('_subscript_key'),
     sym('__error_recovery'),
   ],
 
@@ -845,7 +846,10 @@ module.exports = grammar({
       choice(
         seq(
           optional(field('flags', alias(sym('_subscript_flags'), sym('zsh_array_subscript_flags')))),
-          field('index', choice($._param_arithmetic_expression, $.array_star, $.array_at))
+          field(
+            'index',
+            choice($._param_arithmetic_expression, $.array_star, $.array_at, alias(sym('_subscript_key'), $.word))
+          )
         ),
         seq(
           field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),
@@ -859,7 +863,17 @@ module.exports = grammar({
         seq(
           optional(field('flags', alias(sym('_subscript_flags'), sym('zsh_array_subscript_flags')))),
 
-          field('index', choice($._param_arithmetic_expression, $.array_star, $.array_at, $.string, $.raw_string))
+          field(
+            'index',
+            choice(
+              $._param_arithmetic_expression,
+              $.array_star,
+              $.array_at,
+              alias(sym('_subscript_key'), $.word),
+              $.string,
+              $.raw_string
+            )
+          )
         ),
         seq(
           field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),

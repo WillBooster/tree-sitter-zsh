@@ -75,6 +75,7 @@ enum TokenType {
     BRACE_ELIF,     // `} elif` of a short if, one token
     FUNCTION_PARENS, // the () after a function name: a_${b}() a"$1"()
     IN_AFTER_NEWLINE, // for a b<newline>in x y: `in` after line breaks
+    SUBSCRIPT_KEY,    // $a[CONTAINER ID] a[keycap_#]=x $a[@b.c]: a key read whole
     ERROR_RECOVERY,
 };
 
@@ -98,6 +99,7 @@ typedef enum {
     CTX_RAW_STRING = 11,     // '...' string context
     CTX_SUBSCRIPT = 12,      // a[...] subscript (not an arithmetic expression)
     CTX_MODIFIER_SUBST = 13, // $x:s/a/b/ outside ${...}, until SUBST_END
+    CTX_SUBSCRIPT_KEY = 14,  // a[...] subscript before its SUBSCRIPT_KEY
 } context_type_t;
 
 typedef struct {
@@ -927,6 +929,47 @@ static inline bool is_subscript_word_char(int32_t c) {
     return iswalnum(c) || (c && strchr("_.,:+=@%/-", (int)c) != NULL);
 }
 
+static inline bool is_subscript_key_char(int32_t c) {
+    return is_subscript_word_char(c) || (c && strchr(" \t*#", (int)c) != NULL);
+}
+
+// code-gauge-allow functionCognitiveComplexity -- one pass over a character class; splitting it hides the state machine
+// Whether the text up to ']' is a key of an associative array that the rules
+// for an arithmetic index can't read: it holds a blank between two words, a
+// '#' after a name (16#ff is a number), or a leading '@' or '*' that isn't the
+// whole subscript.
+static bool scan_subscript_key(TSLexer *lexer) {
+    int32_t first = lexer->lookahead;
+    if (iswspace(first)) {
+        return false; // [ a b ]: a test command
+    }
+    enum { OPERATOR, NUMBER, NAME } last = OPERATOR;
+    bool is_key = false;
+    bool after_blank = false;
+    uint32_t length = 0;
+    for (; is_subscript_key_char(lexer->lookahead); advance(lexer), length++) {
+        int32_t c = lexer->lookahead;
+        if (c == ' ' || c == '\t') {
+            after_blank = true;
+            continue;
+        }
+        bool is_word = iswalnum(c) || c == '_';
+        if (after_blank) {
+            is_key |= is_word && last != OPERATOR;
+            last = OPERATOR;
+        }
+        is_key |= c == '#' && last == NAME;
+        if (!is_word) {
+            last = OPERATOR;
+        } else if (last == OPERATOR) {
+            last = iswdigit(c) ? NUMBER : NAME;
+        }
+        after_blank = false;
+    }
+    return lexer->lookahead == ']' &&
+           (is_key || (length > 1 && (first == '@' || first == '*')));
+}
+
 static bool scan_pattern_character(TSLexer *lexer, bool *glob) {
     int32_t c = lexer->lookahead;
     if (c == '\\') {
@@ -1220,6 +1263,18 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
          lexer->lookahead == '}')) {
         lexer->mark_end(lexer);
         lexer->result_symbol = EMPTY_VALUE;
+        return true;
+    }
+
+    if (valid_symbols[SUBSCRIPT_KEY] && !in_error_recovery(valid_symbols) &&
+        get_current_context(scanner) == CTX_SUBSCRIPT_KEY) {
+        while (lexer->lookahead != ']' && !lexer->eof(lexer)) {
+            advance(lexer);
+        }
+        lexer->mark_end(lexer);
+        lexer->result_symbol = SUBSCRIPT_KEY;
+        exit_context(scanner);
+        enter_context(scanner, CTX_SUBSCRIPT);
         return true;
     }
 
@@ -2180,7 +2235,9 @@ after_concat:
 
                 // Its own context: subscripts aren't arithmetic expressions
                 // (a[foo::bar], a[${x}:${y}]); $[ ... ] stays CTX_ARITHMETIC.
-                enter_context(scanner, CTX_SUBSCRIPT);
+                enter_context(scanner, scan_subscript_key(lexer)
+                                           ? CTX_SUBSCRIPT_KEY
+                                           : CTX_SUBSCRIPT);
                 return true;
             }
         }
