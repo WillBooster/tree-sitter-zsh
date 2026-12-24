@@ -78,6 +78,7 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$.redirected_statement, $.command],
+    [$.concatenation, $._function_word_concatenation],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
 
@@ -99,6 +100,7 @@ module.exports = grammar({
     $._statement_not_subshell,
     $._redirect,
     $._word_or_word_with_colon,
+    $._function_name_piece,
   ],
 
   // Keep this list in the same order as enum TokenType in src/scanner.c.
@@ -169,6 +171,7 @@ module.exports = grammar({
     sym('_modifier_other'),
     sym('_brace_else'),
     sym('_brace_elif'),
+    sym('_function_parens'),
     sym('__error_recovery'),
   ],
 
@@ -541,15 +544,27 @@ module.exports = grammar({
                       'name',
                       choice(
                         $._word_or_word_with_colon,
+                        alias(sym('_function_name'), $.word),
                         $.variable_ref,
                         $.expansion,
-                        alias($._function_expansion_name, $.concatenation)
+                        $.glob_pattern,
+                        alias($._function_concatenated_name, $.concatenation)
                       )
                     )
                   ),
-                  optional(seq('(', ')'))
+                  optional(alias(sym('_function_parens'), '()'))
                 ),
-                seq(field('name', choice($._word_or_word_with_colon, alias(sym('_function_name'), $.word))), '(', ')')
+                seq(
+                  field(
+                    'name',
+                    choice(
+                      $._word_or_word_with_colon,
+                      alias(sym('_function_name'), $.word),
+                      alias($._function_word_concatenation, $.concatenation)
+                    )
+                  ),
+                  alias(sym('_function_parens'), '()')
+                )
               ),
               field('body', $._function_body),
               field('redirect', optional($._redirect))
@@ -560,11 +575,12 @@ module.exports = grammar({
 
     _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
 
-    _function_expansion_name: ($) =>
-      seq(
-        choice($.variable_ref, $.expansion),
-        repeat1(seq(sym('_concat'), choice($.word, $.variable_ref, $.expansion)))
-      ),
+    _function_concatenated_name: ($) =>
+      seq($._function_name_piece, repeat1(seq(sym('_concat'), $._function_name_piece))),
+
+    _function_word_concatenation: ($) => seq($.word, repeat1(seq(sym('_concat'), $._function_name_piece))),
+
+    _function_name_piece: ($) => choice($.word, $.string, $._expansion_or_variable),
 
     compound_statement_no_always: ($) =>
       prec(

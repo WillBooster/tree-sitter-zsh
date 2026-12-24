@@ -194,3 +194,48 @@ DATA
       (heredoc_start)
       (heredoc_body)
       (heredoc_end))))
+
+========================
+Function names built from several pieces
+========================
+
+widget_${name}() { :; }
+function show"${1:-}"() { :; }
+function {get,set}_value() { :; }
+function tool::run { :; }
+
+---
+
+(program
+  (function_definition
+    (concatenation
+      (word)
+      (expansion
+        (simple_variable_name)))
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (concatenation
+      (word)
+      (string
+        (expansion
+          (expansion_default
+            (special_variable_name)))))
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (glob_pattern)
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (word)
+    (compound_statement
+      (command
+        (command_name
+          (word))))))
