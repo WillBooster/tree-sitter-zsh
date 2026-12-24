@@ -2878,6 +2878,15 @@
         {
           "type": "SYMBOL",
           "name": "_expansion_or_variable"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_special_character"
+          },
+          "named": true,
+          "value": "word"
         }
       ]
     },

@@ -328,32 +328,36 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
-// The rest of a function name with ':' in it (zinit::setup, :helper,
-// _whois:whois.nic.ad.jp), when '()' follows, or a block after the
-// `function` keyword, where no assignment can stand. Called where the
-// VARIABLE_NAME handler would decline anyway, so a 'no' costs nothing.
+// A function name with ':' in it, read whole (zinit::setup, :helper,
+// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
+// keyword an assignment or a command could stand there, so '()' must follow.
+// A quote, expansion or brace that continues the name leaves it to the
+// grammar's concatenation.
 static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
+    bool saw_colon = false;
     for (;;) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer) || iswspace(c) || c == '(' || c == ')' ||
-            c == '<' || c == '>' || c == ';' || c == '&' || c == '|' ||
-            c == '\'' || c == '"' || c == '`' || c == '$' || c == '\\' ||
-            c == '{' || c == '}' || c == '[' || c == ']') {
+            c == '<' || c == '>' || c == ';' || c == '&' || c == '|') {
             break;
         }
-        advance(lexer);
-    }
-    lexer->mark_end(lexer);
-    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        advance(lexer);
-    }
-    if (lexer->lookahead == '{' && !valid_symbols[VARIABLE_NAME]) {
-        advance(lexer);
-        if (!iswspace(lexer->lookahead)) {
+        if (c == '\'' || c == '"' || c == '`' || c == '$' || c == '\\' ||
+            c == '{' || c == '}' || c == '[' || c == ']') {
             return false;
         }
-        lexer->result_symbol = FUNCTION_NAME;
+        saw_colon = saw_colon || c == ':';
+        advance(lexer);
+    }
+    if (!saw_colon) {
+        return false;
+    }
+    lexer->mark_end(lexer);
+    lexer->result_symbol = FUNCTION_NAME;
+    if (!valid_symbols[VARIABLE_NAME]) {
         return true;
+    }
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        advance(lexer);
     }
     if (lexer->lookahead != '(') {
         return false;
@@ -362,11 +366,7 @@ static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
         advance(lexer);
     }
-    if (lexer->lookahead != ')') {
-        return false;
-    }
-    lexer->result_symbol = FUNCTION_NAME;
-    return true;
+    return lexer->lookahead == ')';
 }
 
 // Note that a name token ends here (the lexer is at its end). The flag
@@ -1433,9 +1433,6 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
                 was_just_variable_name)) || // Suppress CONCAT after $var when [
               (lexer->lookahead == ':' &&
                was_just_variable_name) || // Suppress CONCAT after $var when :
-              // A function name reads its ':' as part of the word:
-              // function commit:type {
-              (lexer->lookahead == ':' && valid_symbols[FUNCTION_PARENS]) ||
               (lexer->lookahead == '`' && ctx == CTX_BACKTICK))) {
             // follows
 
@@ -2552,6 +2549,15 @@ after_concat:
             } else {
                 break;
             }
+        }
+
+        // After `function` (no assignment can stand there) a name may
+        // start with any character: function plugin-template::main {
+        if (valid_symbols[FUNCTION_NAME] && !valid_symbols[VARIABLE_NAME] &&
+            lexer->lookahead > 0 && !iswspace(lexer->lookahead) &&
+            !(lexer->lookahead < 128 &&
+              strchr("'\"`$\\{}[]()<>;&|", lexer->lookahead))) {
+            return scan_function_name(lexer, valid_symbols);
         }
 
         context_type_t ctx = get_current_context(scanner);

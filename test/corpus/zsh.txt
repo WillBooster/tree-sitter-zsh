@@ -203,6 +203,12 @@ widget_${name}() { :; }
 function show"${1:-}"() { :; }
 function {get,set}_value() { :; }
 function tool::run { :; }
+tool.load:${name}() { :; }
+function my-plugin::main
+{
+  :
+}
+run.step:${name} "$1"
 
 ---
 
@@ -238,4 +244,30 @@ function tool::run { :; }
     body: (compound_statement
       (command
         name: (command_name
-          (word))))))
+          (word)))))
+  (function_definition
+    name: (concatenation
+      (word)
+      (word)
+      (expansion
+        name: (simple_variable_name)))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (command
+    name: (command_name
+      (concatenation
+        (word)
+        (word)
+        (expansion
+          name: (simple_variable_name))))
+    argument: (string
+      (variable_ref
+        (special_variable_name)))))
