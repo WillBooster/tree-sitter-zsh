@@ -2878,8 +2878,26 @@
                 "name": "_concat"
               },
               {
-                "type": "SYMBOL",
-                "name": "_function_name_piece"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "word"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "_expansion_or_variable"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_special_character"
+                    },
+                    "named": true,
+                    "value": "word"
+                  }
+                ]
               }
             ]
           }
@@ -2896,10 +2914,6 @@
         {
           "type": "SYMBOL",
           "name": "string"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "raw_string"
         },
         {
           "type": "SYMBOL",
