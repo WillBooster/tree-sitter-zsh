@@ -179,10 +179,6 @@
             "named": true
           },
           {
-            "type": "variable_name",
-            "named": true
-          },
-          {
             "type": "variable_ref",
             "named": true
           },
@@ -270,10 +266,6 @@
         },
         {
           "type": "unary_expression",
-          "named": true
-        },
-        {
-          "type": "variable_name",
           "named": true
         },
         {
@@ -459,14 +451,6 @@
             "named": false
           },
           {
-            "type": "-a",
-            "named": false
-          },
-          {
-            "type": "-o",
-            "named": false
-          },
-          {
             "type": "/",
             "named": false
           },
@@ -622,11 +606,27 @@
             "named": false
           },
           {
+            "type": "arithmetic_call",
+            "named": true
+          },
+          {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
+          {
+            "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
             "type": "binary_expression",
             "named": true
           },
           {
             "type": "command_substitution",
+            "named": true
+          },
+          {
+            "type": "concatenation",
             "named": true
           },
           {
@@ -650,11 +650,15 @@
             "named": true
           },
           {
-            "type": "unary_expression",
+            "type": "subscript",
             "named": true
           },
           {
-            "type": "variable_assignment",
+            "type": "ternary_expression",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
             "named": true
           },
           {
@@ -676,11 +680,27 @@
             "named": false
           },
           {
+            "type": "arithmetic_call",
+            "named": true
+          },
+          {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
+          {
+            "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
             "type": "binary_expression",
             "named": true
           },
           {
             "type": "command_substitution",
+            "named": true
+          },
+          {
+            "type": "concatenation",
             "named": true
           },
           {
@@ -704,11 +724,15 @@
             "named": true
           },
           {
-            "type": "unary_expression",
+            "type": "subscript",
             "named": true
           },
           {
-            "type": "variable_assignment",
+            "type": "ternary_expression",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
             "named": true
           },
           {
@@ -730,11 +754,27 @@
             "named": false
           },
           {
+            "type": "arithmetic_call",
+            "named": true
+          },
+          {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
+          {
+            "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
             "type": "binary_expression",
             "named": true
           },
           {
             "type": "command_substitution",
+            "named": true
+          },
+          {
+            "type": "concatenation",
             "named": true
           },
           {
@@ -758,11 +798,15 @@
             "named": true
           },
           {
-            "type": "unary_expression",
+            "type": "subscript",
             "named": true
           },
           {
-            "type": "variable_assignment",
+            "type": "ternary_expression",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
             "named": true
           },
           {
@@ -2034,10 +2078,6 @@
         "multiple": false,
         "required": false,
         "types": [
-          {
-            "type": "command",
-            "named": true
-          },
           {
             "type": "compound_statement",
             "named": true
@@ -6221,6 +6261,10 @@
           "named": true
         },
         {
+          "type": "compound_statement",
+          "named": true
+        },
+        {
           "type": "subshell",
           "named": true
         },
@@ -6250,6 +6294,10 @@
         {
           "type": "expansion",
           "named": true
+        },
+        {
+          "type": "variable_ref",
+          "named": true
         }
       ]
     }
@@ -6276,10 +6324,6 @@
         },
         {
           "type": "subscript",
-          "named": true
-        },
-        {
-          "type": "variable_assignment",
           "named": true
         },
         {
@@ -7607,7 +7651,7 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
@@ -7615,7 +7659,23 @@
           "named": true
         },
         {
+          "type": "arithmetic_base",
+          "named": true
+        },
+        {
+          "type": "arithmetic_call",
+          "named": true
+        },
+        {
+          "type": "arithmetic_char_code",
+          "named": true
+        },
+        {
           "type": "redirected_statement",
+          "named": true
+        },
+        {
+          "type": "subscript",
           "named": true
         }
       ]
@@ -7822,10 +7882,6 @@
             "named": true
           },
           {
-            "type": "binary_expression",
-            "named": true
-          },
-          {
             "type": "brace_expression",
             "named": true
           },
@@ -7850,14 +7906,6 @@
             "named": true
           },
           {
-            "type": "parenthesized_expression",
-            "named": true
-          },
-          {
-            "type": "postfix_expression",
-            "named": true
-          },
-          {
             "type": "process_substitution",
             "named": true
           },
@@ -7875,14 +7923,6 @@
           },
           {
             "type": "translated_string",
-            "named": true
-          },
-          {
-            "type": "unary_expression",
-            "named": true
-          },
-          {
-            "type": "variable_assignment",
             "named": true
           },
           {
@@ -8362,14 +8402,6 @@
   },
   {
     "type": "-=",
-    "named": false
-  },
-  {
-    "type": "-a",
-    "named": false
-  },
-  {
-    "type": "-o",
     "named": false
   },
   {

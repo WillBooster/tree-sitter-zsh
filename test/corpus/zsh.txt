@@ -50,13 +50,11 @@ Existence test and word splitting in command position
 
 (program
   (list
-    (command
-      (command_name
-        (arithmetic_expansion
-          (expansion
-            (expansion_style)
-            (simple_variable_name)
-            (word)))))
+    (test_command
+      (expansion
+        (expansion_style)
+        (simple_variable_name)
+        (word)))
     (command
       (command_name
         (expansion
@@ -124,8 +122,8 @@ for ((i=1; i<=3; ++i)); do print $((i-1)); done
         (number)
         (number))))
   (c_style_for_statement
-    (variable_assignment
-      (variable_name)
+    (binary_expression
+      (word)
       (number))
     (binary_expression
       (word)
@@ -572,3 +570,177 @@ emoji[keycap_#]=1 emoji[keycap_#_plain]=2 colors[*.md]=3
         name: (variable_name)
         index: (word))
       value: (number))))
+
+========================
+Arithmetic operators, assignments and calls with Zsh precedence
+========================
+
+(( i=1,j = -k + 2 ** 3, 1 << n - 1 ))
+if ! { a || (( ! ? )) } || b; then c; fi
+(( a ? 1 : b ? 2 : 3 ))
+for (( i=1, j=2; i <= list[size] && !done; ++i, j=3 )); do a; done
+print $(( min(max(a, 1), b - c) + 10#$month ))
+
+---
+
+(program
+  (test_command
+    (binary_expression
+      left: (word)
+      right: (number))
+    (binary_expression
+      left: (word)
+      right: (binary_expression
+        left: (unary_expression
+          (word))
+        right: (binary_expression
+          left: (number)
+          right: (number))))
+    (binary_expression
+      left: (binary_expression
+        left: (number)
+        right: (word))
+      right: (number)))
+  (if_statement
+    condition: (list
+      (negated_command
+        (compound_statement
+          (list
+            (command
+              name: (command_name
+                (word)))
+            (test_command
+              (unary_expression
+                (word))))))
+      (command
+        name: (command_name
+          (word))))
+    (command
+      name: (command_name
+        (word))))
+  (test_command
+    (ternary_expression
+      condition: (word)
+      consequence: (number)
+      alternative: (ternary_expression
+        condition: (word)
+        consequence: (number)
+        alternative: (number))))
+  (c_style_for_statement
+    initializer: (binary_expression
+      left: (word)
+      right: (number))
+    initializer: (binary_expression
+      left: (word)
+      right: (number))
+    condition: (binary_expression
+      left: (binary_expression
+        left: (word)
+        right: (subscript
+          name: (variable_name)
+          index: (word)))
+      right: (unary_expression
+        (word)))
+    update: (unary_expression
+      (word))
+    update: (binary_expression
+      left: (word)
+      right: (number))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (command
+    name: (command_name
+      (word))
+    argument: (arithmetic_expansion
+      (binary_expression
+        left: (arithmetic_call
+          name: (word)
+          argument: (arithmetic_call
+            name: (word)
+            argument: (word)
+            argument: (number))
+          argument: (binary_expression
+            left: (word)
+            right: (word)))
+        right: (number
+          (variable_ref
+            (simple_variable_name)))))))
+
+========================
+Arithmetic conditions and operands
+========================
+
+if ! [[ $a -gt (( b + 2 )) ]] then c; fi
+if (( a )) { b } elif (( max(1,b[1],c) )) { d }
+
+---
+
+(program
+  (if_statement
+    condition: (negated_command
+      (test_command
+        (binary_expression
+          left: (variable_ref
+            (simple_variable_name))
+          operator: (test_operator)
+          right: (arithmetic_expansion
+            (binary_expression
+              left: (word)
+              right: (number))))))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))
+      (elif_clause
+        condition: (test_command
+          (arithmetic_call
+            name: (word)
+            argument: (number)
+            argument: (subscript
+              name: (variable_name)
+              index: (number))
+            argument: (word)))
+        (command
+          name: (command_name
+            (word)))))))
+
+========================
+Arithmetic ternaries without blanks
+========================
+
+(( a ? 1:total, x[1]?$b:d ))
+print $((a?$b:t:d))
+
+---
+
+(program
+  (test_command
+    (ternary_expression
+      condition: (word)
+      consequence: (number)
+      alternative: (word))
+    (ternary_expression
+      condition: (subscript
+        name: (variable_name)
+        index: (number))
+      consequence: (variable_ref
+        (simple_variable_name))
+      alternative: (word)))
+  (command
+    name: (command_name
+      (word))
+    argument: (arithmetic_expansion
+      (ternary_expression
+        condition: (word)
+        consequence: (variable_ref
+          (simple_variable_name)
+          modifier: (expansion_modifier))
+        alternative: (word)))))
