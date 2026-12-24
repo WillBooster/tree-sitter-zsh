@@ -1298,7 +1298,7 @@ module.exports = grammar({
     _arithmetic_subscript: ($) =>
       prec.left(
         seq(
-          field('name', alias(sym('_arithmetic_word'), sym('variable_name'))),
+          field('name', choice(alias(sym('_arithmetic_word'), sym('variable_name')), sym('arithmetic_char_code'))),
           '[',
           $._subscript_body_with_string,
           ']'
@@ -1641,48 +1641,31 @@ module.exports = grammar({
       seq(
         field('name', $._expansion_variable_ref),
         token.immediate(':'),
-        field(
-          'offset',
-          choice(
-            alias($._expansion_max_length_variable_ref, $.variable_ref),
-            $.number,
-            $.arithmetic_expansion,
-            $.expansion,
-            $.parenthesized_expression,
-            $.command_substitution,
-            alias($._expansion_max_length_binary_expression, $.binary_expression),
-            /\n/
-          )
+        choice(
+          seq(field('offset', $._expansion_max_length_expression), optional($._expansion_length)),
+          $._expansion_length
         ),
-        optional(
-          seq(
-            token.immediate(':'),
-            optional(
-              field(
-                'length',
-                choice(
-                  alias($._expansion_max_length_variable_ref, $.variable_ref),
-                  $.number,
-                  $.arithmetic_expansion,
-                  $.expansion,
-                  $.parenthesized_expression,
-                  $.command_substitution,
-                  alias($._expansion_max_length_binary_expression, $.binary_expression),
-                  /\n/
-                )
-              )
-            )
-          )
-        )
+        optional(field('modifier', $.expansion_modifier))
       ),
+
+    _expansion_length: ($) => seq(':', optional(field('length', $._expansion_max_length_expression))),
 
     _expansion_max_length_expression: ($) =>
       choice(
         alias($._expansion_max_length_variable_ref, $.variable_ref),
         $.number,
+        $.arithmetic_expansion,
         $.expansion,
+        $.parenthesized_expression,
+        $.command_substitution,
+        alias(sym('_arithmetic_word'), $.word),
+        alias($._arithmetic_subscript, $.subscript),
+        sym('arithmetic_char_code'),
+        alias($._expansion_max_length_unary_expression, $.unary_expression),
         alias($._expansion_max_length_binary_expression, $.binary_expression)
       ),
+    _expansion_max_length_unary_expression: ($) =>
+      prec(PREC.PREFIX, seq(field('operator', choice('-', '+')), $._expansion_max_length_expression)),
     _expansion_max_length_binary_expression: ($) => {
       /** @type {OperatorTable} */
       const table = [
@@ -1690,19 +1673,7 @@ module.exports = grammar({
         [choice('*', '/', '%'), PREC.MULTIPLY],
       ];
 
-      return choice(
-        ...table.map(([operator, precedence]) => {
-          return prec.left(
-            precedence,
-            seq(
-              $._expansion_max_length_expression,
-
-              field('operator', operator),
-              $._expansion_max_length_expression
-            )
-          );
-        })
-      );
+      return createBinaryExpression(table, $._expansion_max_length_expression);
     },
 
     _concatenation_in_expansion_regex: ($) =>

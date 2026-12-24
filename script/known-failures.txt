@@ -2,10 +2,9 @@ ohmyzsh/plugins/bazel/_bazel
 ohmyzsh/plugins/docker/completions/_docker
 ohmyzsh/plugins/emoji/emoji-char-definitions.zsh
 ohmyzsh/plugins/gradle/_gradle
-ohmyzsh/plugins/jfrog/jfrog.plugin.zsh
 ohmyzsh/plugins/xcode/xcode.plugin.zsh
-ohmyzsh/plugins/zsh-interactive-cd/zsh-interactive-cd.plugin.zsh
 ohmyzsh/themes/gallois.zsh-theme
 powerlevel10k/gitstatus/gitstatus.plugin.zsh
 powerlevel10k/internal/p10k.zsh
 powerlevel10k/internal/wizard.zsh
+zsh_completion_framework/zsh/do.git-do/clone

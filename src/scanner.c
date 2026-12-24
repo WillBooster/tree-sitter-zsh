@@ -1227,7 +1227,8 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     // the shell word token (which would take `a,` `i++` `a-b` whole) never
     // sees it.
     if (valid_symbols[ARITHMETIC_WORD] && !in_error_recovery(valid_symbols) &&
-        get_current_context(scanner) == CTX_ARITHMETIC) {
+        (get_current_context(scanner) == CTX_ARITHMETIC ||
+         get_current_context(scanner) == CTX_PARAMETER)) {
         while (lexer->lookahead == ' ' || lexer->lookahead == '\t' ||
                lexer->lookahead == '\n' || lexer->lookahead == '\r') {
             skip(lexer);
@@ -1243,7 +1244,8 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         // ##a is the character code of a (##\n of a newline), #name the
         // code of the first character of $name. Inside arithmetic '#' isn't
         // a comment, so this has to come before the comment extra.
-        if (lexer->lookahead == '#' && valid_symbols[ARITHMETIC_CHAR_CODE]) {
+        if (lexer->lookahead == '#' && valid_symbols[ARITHMETIC_CHAR_CODE] &&
+            !valid_symbols[HASH_PATTERN]) {
             advance(lexer);
             if (lexer->lookahead == '#') {
                 advance(lexer);

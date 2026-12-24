@@ -374,7 +374,7 @@
     "fields": {
       "left": {
         "multiple": false,
-        "required": false,
+        "required": true,
         "types": [
           {
             "type": "_expression",
@@ -546,7 +546,7 @@
       },
       "right": {
         "multiple": true,
-        "required": false,
+        "required": true,
         "types": [
           {
             "type": "_expression",
@@ -578,28 +578,6 @@
           }
         ]
       }
-    },
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "binary_expression",
-          "named": true
-        },
-        {
-          "type": "expansion",
-          "named": true
-        },
-        {
-          "type": "number",
-          "named": true
-        },
-        {
-          "type": "variable_ref",
-          "named": true
-        }
-      ]
     }
   },
   {
@@ -4193,6 +4171,10 @@
         "required": false,
         "types": [
           {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
+          {
             "type": "arithmetic_expansion",
             "named": true
           },
@@ -4217,7 +4199,29 @@
             "named": true
           },
           {
+            "type": "subscript",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
+            "named": true
+          },
+          {
             "type": "variable_ref",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "expansion_modifier",
             "named": true
           }
         ]
@@ -4462,8 +4466,12 @@
       },
       "offset": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
+          {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
           {
             "type": "arithmetic_expansion",
             "named": true
@@ -4489,7 +4497,19 @@
             "named": true
           },
           {
+            "type": "subscript",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
+            "named": true
+          },
+          {
             "type": "variable_ref",
+            "named": true
+          },
+          {
+            "type": "word",
             "named": true
           }
         ]
@@ -7179,6 +7199,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "arithmetic_char_code",
+            "named": true
+          },
           {
             "type": "variable_name",
             "named": true
