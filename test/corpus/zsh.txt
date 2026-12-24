@@ -819,3 +819,42 @@ private=1 private[2]+=3
         name: (variable_name)
         index: (number))
       value: (number))))
+
+========================
+Functions named by an expansion and bodies without braces
+========================
+
+${0}() { a; }
+expand-word() zle a || zle b
+each() for i in a; do b; done
+
+---
+
+(program
+  (function_definition
+    name: (expansion
+      name: (special_variable_name))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (list
+    (function_definition
+      name: (word)
+      body: (command
+        name: (command_name
+          (word))
+        argument: (word)))
+    (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (function_definition
+    name: (word)
+    body: (for_statement
+      variable: (simple_variable_name)
+      value: (word)
+      body: (do_group
+        (command
+          name: (command_name
+            (word)))))))

@@ -504,34 +504,36 @@ module.exports = grammar({
               optional(field('redirect', $._redirect))
             ),
             seq(
-              choice(
-                seq(
-                  'function',
-
-                  repeat(
-                    field(
-                      'name',
-                      choice(
-                        $._word_or_word_with_colon,
-                        alias(sym('_function_name'), $.word),
-                        $.variable_ref,
-                        $.expansion,
-                        $.glob_pattern,
-                        alias($._function_concatenated_name, $.concatenation)
-                      )
-                    )
-                  ),
-                  optional(alias(sym('_function_parens'), '()'))
-                ),
-                seq(
-                  field(
-                    'name',
-                    choice($._word_or_word_with_colon, alias(sym('_function_name'), $.word), $.concatenation)
-                  ),
-                  alias(sym('_function_parens'), '()')
+              'function',
+              repeat(
+                field(
+                  'name',
+                  choice(
+                    $._word_or_word_with_colon,
+                    alias(sym('_function_name'), $.word),
+                    $.variable_ref,
+                    $.expansion,
+                    $.glob_pattern,
+                    alias($._function_concatenated_name, $.concatenation)
+                  )
                 )
               ),
+              optional(alias(sym('_function_parens'), '()')),
               field('body', $._function_body),
+              field('redirect', optional($._redirect))
+            ),
+            seq(
+              field(
+                'name',
+                choice(
+                  $._word_or_word_with_colon,
+                  alias(sym('_function_name'), $.word),
+                  $._expansion_or_variable,
+                  $.concatenation
+                )
+              ),
+              alias(sym('_function_parens'), '()'),
+              field('body', choice($._function_body, $._control_statement, $.command)),
               field('redirect', optional($._redirect))
             )
           )
@@ -539,6 +541,18 @@ module.exports = grammar({
       ),
 
     _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
+
+    _control_statement: ($) =>
+      choice(
+        $.for_statement,
+        $.foreach_statement,
+        $.terse_for_statement,
+        $.c_style_for_statement,
+        $.while_statement,
+        $.repeat_statement,
+        $.select_statement,
+        $.case_statement
+      ),
 
     _function_concatenated_name: ($) =>
       seq($._function_name_piece, repeat1(seq(sym('_concat'), $._function_name_piece))),
