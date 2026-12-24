@@ -303,3 +303,82 @@ x="$(
                 (command
                   name: (command_name
                     (word)))))))))))
+
+========================
+Short for loops, empty blocks with a separator and ANSI-C strings ending in a backslash
+========================
+
+print -rn -- $'\e]52;c;'"$data"$'\e\\' > /dev/tty
+for key in a b \
+    c
+  bindkey "$key" widget
+for key in a; print $key
+function noop { ; }
+for name other
+    in a b; do print $name; done
+for x in a b; { print $x } > out
+
+---
+
+(program
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word)
+      argument: (word)
+      argument: (concatenation
+        (ansi_c_string)
+        (string
+          (variable_ref
+            (simple_variable_name)))
+        (ansi_c_string)))
+    redirect: (file_redirect
+      destination: (word)))
+  (for_statement
+    variable: (simple_variable_name)
+    value: (word)
+    value: (word)
+    value: (word)
+    body: (command
+      name: (command_name
+        (word))
+      argument: (string
+        (variable_ref
+          (simple_variable_name)))
+      argument: (word)))
+  (for_statement
+    variable: (simple_variable_name)
+    value: (word)
+    body: (command
+      name: (command_name
+        (word))
+      argument: (variable_ref
+        (simple_variable_name))))
+  (function_definition
+    name: (word)
+    body: (compound_statement))
+  (for_statement
+    variable: (simple_variable_name)
+    variable: (simple_variable_name)
+    value: (word)
+    value: (word)
+    body: (do_group
+      (command
+        name: (command_name
+          (word))
+        argument: (variable_ref
+          (simple_variable_name)))))
+  (redirected_statement
+    body: (for_statement
+      variable: (simple_variable_name)
+      value: (word)
+      value: (word)
+      body: (compound_statement
+        (command
+          name: (command_name
+            (word))
+          argument: (variable_ref
+            (simple_variable_name)))))
+    redirect: (file_redirect
+      destination: (word))))

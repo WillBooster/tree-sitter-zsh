@@ -74,6 +74,7 @@ enum TokenType {
     BRACE_ELSE,     // `} else` of a short if, one token
     BRACE_ELIF,     // `} elif` of a short if, one token
     FUNCTION_PARENS, // the () after a function name: a_${b}() a"$1"()
+    IN_AFTER_NEWLINE, // for a b<newline>in x y: `in` after line breaks
     ERROR_RECOVERY,
 };
 
@@ -1636,6 +1637,17 @@ after_concat:
             }
             lexer->mark_end(lexer);
             lexer->result_symbol = NEWLINE;
+            if (valid_symbols[IN_AFTER_NEWLINE] && lexer->lookahead == 'i') {
+                advance(lexer);
+                if (lexer->lookahead == 'n') {
+                    advance(lexer);
+                    if (iswspace(lexer->lookahead) || lexer->eof(lexer) ||
+                        lexer->lookahead == ';') {
+                        lexer->mark_end(lexer);
+                        lexer->result_symbol = IN_AFTER_NEWLINE;
+                    }
+                }
+            }
             return true;
         } else if (lexer->lookahead == '\\') {
             lexer->mark_end(lexer);
@@ -1884,7 +1896,15 @@ after_concat:
             }
             lexer->result_symbol = BRACE_START;
             lexer->mark_end(lexer);
-            // This is ${...} - increment expansion depth
+            // `{ ; }` is an empty block: the token takes the `;`, which no
+            // statement precedes.
+            while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+                advance(lexer);
+            }
+            if (lexer->lookahead == ';') {
+                advance(lexer);
+                lexer->mark_end(lexer);
+            }
             enter_context(scanner, CTX_COMPOUND);
             return true;
         }

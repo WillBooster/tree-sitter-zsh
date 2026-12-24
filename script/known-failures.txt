@@ -1,4 +1,3 @@
-ohmyzsh/lib/clipboard.zsh
 ohmyzsh/plugins/bazel/_bazel
 ohmyzsh/plugins/docker/completions/_docker
 ohmyzsh/plugins/emoji/emoji-char-definitions.zsh
@@ -12,4 +11,3 @@ powerlevel10k/gitstatus/gitstatus.plugin.zsh
 powerlevel10k/internal/p10k.zsh
 powerlevel10k/internal/parser.zsh
 powerlevel10k/internal/wizard.zsh
-prezto/modules/editor/init.zsh
