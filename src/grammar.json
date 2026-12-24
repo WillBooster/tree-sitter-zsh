@@ -11491,7 +11491,7 @@
     },
     "_expansion_max_length_unary_expression": {
       "type": "PREC",
-      "value": 11,
+      "value": 17,
       "content": {
         "type": "SEQ",
         "members": [

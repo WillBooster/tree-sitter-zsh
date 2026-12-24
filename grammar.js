@@ -1637,7 +1637,6 @@ module.exports = grammar({
         )
       ),
 
-    // Zsh reads a letter right after the ':' as a modifier, so an offset starts with one only after a blank or `_`.
     _expansion_max_length: ($) =>
       seq(
         field('name', $._expansion_variable_ref),
@@ -1666,7 +1665,7 @@ module.exports = grammar({
         alias($._expansion_max_length_binary_expression, $.binary_expression)
       ),
     _expansion_max_length_unary_expression: ($) =>
-      prec(PREC.UNARY, seq(field('operator', choice('-', '+')), $._expansion_max_length_expression)),
+      prec(PREC.PREFIX, seq(field('operator', choice('-', '+')), $._expansion_max_length_expression)),
     _expansion_max_length_binary_expression: ($) => {
       /** @type {OperatorTable} */
       const table = [

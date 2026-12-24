@@ -482,7 +482,7 @@ b="$x"]"$y"
 Substring offsets that are empty, spaced, negated or named
 ========================
 
-print ${path::-1} ${path: : -2} ${path:1:-${#name}} ${path: start:_size} ${words[@]:0:#words[@]-1} ${name:1:u}
+print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${words[@]:0:#words[@]-1} ${name:1:u}
 
 ---
 
@@ -502,10 +502,12 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}} ${path: start:_size} ${words
       (expansion_substring
         name: (simple_variable_name)
         offset: (number)
-        length: (unary_expression
-          (expansion
-            style: (expansion_style)
-            name: (simple_variable_name)))))
+        length: (binary_expression
+          left: (unary_expression
+            (expansion
+              style: (expansion_style)
+              name: (simple_variable_name)))
+          right: (number))))
     argument: (expansion
       (expansion_substring
         name: (simple_variable_name)
