@@ -76,6 +76,7 @@ enum TokenType {
     FUNCTION_PARENS, // the () after a function name: a_${b}() a"$1"()
     IN_AFTER_NEWLINE, // for a b<newline>in x y: `in` after line breaks
     SUBSCRIPT_KEY,    // $a[CONTAINER ID] a[keycap_#]=x $a[@b.c]: a key read whole
+    TERNARY_COLON,    // (( a ? 1:total )): not the modifier `:t`
     ERROR_RECOVERY,
 };
 
@@ -241,6 +242,10 @@ static inline bool is_plain_modifier_letter(int32_t c) {
     return c == 'a' || c == 'A' || c == 'c' || c == 'e' || c == 'h' ||
            c == 'l' || c == 'p' || c == 'P' || c == 'q' || c == 'Q' ||
            c == 'r' || c == 't' || c == 'u' || c == 'x' || c == '&';
+}
+
+static inline bool is_modifier_letter(int32_t c) {
+    return is_plain_modifier_letter(c) || c == 's' || c == 'g';
 }
 
 // Read text up to an unescaped delimiter d (consumed), stopping at the end
@@ -1278,6 +1283,28 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         return true;
     }
 
+    // The internal lexer would take the `:t` of `1:total` for a modifier,
+    // which can follow only an expansion, and there only without a blank.
+    if (valid_symbols[TERNARY_COLON] && !in_error_recovery(valid_symbols)) {
+        while (iswspace(lexer->lookahead)) {
+            skip(lexer);
+            skipped_blank_before = true;
+        }
+        if (lexer->lookahead == ':') {
+            bool modifiable =
+                valid_symbols[MODIFIER_OTHER] && !skipped_blank_before;
+            advance(lexer);
+            if (!modifiable || !(is_modifier_letter(lexer->lookahead) ||
+                                 lexer->lookahead == 'f' ||
+                                 lexer->lookahead == 'F')) {
+                lexer->mark_end(lexer);
+                lexer->result_symbol = TERNARY_COLON;
+                return true;
+            }
+            return scan_modifier_other(lexer);
+        }
+    }
+
     // Identifier inside arithmetic: [A-Za-z_][A-Za-z0-9_]*. Lexed here so
     // the shell word token (which would take `a,` `i++` `a-b` whole) never
     // sees it.
@@ -1466,10 +1493,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
             if (valid_symbols[MODIFIER_OTHER] && scan_modifier_other(lexer)) {
                 return true;
             }
-            if (m == 'a' || m == 'A' || m == 'c' || m == 'e' || m == 'h' ||
-                m == 'l' || m == 'p' || m == 'P' || m == 'q' || m == 'Q' ||
-                m == 'r' || m == 's' || m == 'g' || m == 't' || m == 'u' ||
-                m == 'x' || m == '&') {
+            if (is_modifier_letter(m)) {
                 return false; // a modifier: the internal lexer takes it
             }
             lexer->result_symbol = CONCAT;
@@ -1639,10 +1663,7 @@ after_concat:
             if (valid_symbols[MODIFIER_OTHER] && scan_modifier_other(lexer)) {
                 return true;
             }
-            end = !(m == 'a' || m == 'A' || m == 'c' || m == 'e' || m == 'h' ||
-                    m == 'l' || m == 'p' || m == 'P' || m == 'q' || m == 'Q' ||
-                    m == 'r' || m == 's' || m == 'g' || m == 't' || m == 'u' ||
-                    m == 'x' || m == '&' || m == 'G');
+            end = !(is_modifier_letter(m) || m == 'G');
             if (end && valid_symbols[REGEX_NO_SLASH]) {
                 end = false; // a ':' starting the replacement: s/x/:/
             }
@@ -2541,15 +2562,10 @@ after_concat:
     if (valid_symbols[SIMPLE_VARIABLE_NAME] &&
         !in_error_recovery(valid_symbols)) {
 
-        context_type_t cur_ctx = get_current_context(scanner);
         skip_ws(lexer);
-        if (iswalpha(lexer->lookahead) || lexer->lookahead == '_' ||
-            (lexer->lookahead == ':' &&
-             (cur_ctx == CTX_ARITHMETIC || cur_ctx == CTX_SUBSCRIPT))) {
+        if (iswalpha(lexer->lookahead) || lexer->lookahead == '_') {
             int consumed = 0;
-            while (iswalnum(lexer->lookahead) || lexer->lookahead == '_' ||
-                   (lexer->lookahead == ':' &&
-                    (cur_ctx == CTX_ARITHMETIC || cur_ctx == CTX_SUBSCRIPT))) {
+            while (iswalnum(lexer->lookahead) || lexer->lookahead == '_') {
                 advance(lexer);
                 consumed++;
             }
@@ -2703,7 +2719,7 @@ after_concat:
             advance(lexer);
             if (lexer->lookahead == '=' || lexer->lookahead == '[' ||
                 (lexer->lookahead == ':' &&
-                 (ctx == CTX_ARITHMETIC || ctx == CTX_SUBSCRIPT)) ||
+                 ctx == CTX_SUBSCRIPT) ||
                 lexer->lookahead == '-' || lexer->lookahead == '%' ||
                 lexer->lookahead == '/') {
                 return false;
@@ -2748,7 +2764,7 @@ after_concat:
             advance(lexer);
         } else if (iswalpha(lexer->lookahead) || lexer->lookahead == '_' ||
                    (lexer->lookahead == ':' &&
-                    (ctx == CTX_ARITHMETIC || ctx == CTX_SUBSCRIPT))) {
+                    ctx == CTX_SUBSCRIPT)) {
             is_number = false;
             advance(lexer);
         } else {
@@ -2772,7 +2788,7 @@ after_concat:
                 advance(lexer);
             } else if (iswalpha(lexer->lookahead) || lexer->lookahead == '_' ||
                        (lexer->lookahead == ':' &&
-                        (ctx == CTX_ARITHMETIC || ctx == CTX_SUBSCRIPT))) {
+                        ctx == CTX_SUBSCRIPT)) {
                 is_number = false;
                 advance(lexer);
             } else {

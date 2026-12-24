@@ -183,6 +183,7 @@ module.exports = grammar({
     sym('_function_parens'),
     sym('_in_after_newline'),
     sym('_subscript_key'),
+    sym('_ternary_colon'),
     sym('__error_recovery'),
   ],
 
@@ -1234,7 +1235,7 @@ module.exports = grammar({
           field('condition', $._arithmetic_expression),
           token.nonkeyword('?'),
           field('consequence', $._arithmetic_expression),
-          token.nonkeyword(':'),
+          alias(sym('_ternary_colon'), ':'),
           field('alternative', $._arithmetic_expression)
         )
       ),

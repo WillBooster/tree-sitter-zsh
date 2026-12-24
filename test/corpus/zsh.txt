@@ -711,3 +711,36 @@ if (( a )) { b } elif (( max(1,b[1],c) )) { d }
         (command
           name: (command_name
             (word)))))))
+
+========================
+Arithmetic ternaries without blanks
+========================
+
+(( a ? 1:total, x[1]?$b:d ))
+print $((a?$b:t:d))
+
+---
+
+(program
+  (test_command
+    (ternary_expression
+      condition: (word)
+      consequence: (number)
+      alternative: (word))
+    (ternary_expression
+      condition: (subscript
+        name: (variable_name)
+        index: (number))
+      consequence: (variable_ref
+        (simple_variable_name))
+      alternative: (word)))
+  (command
+    name: (command_name
+      (word))
+    argument: (arithmetic_expansion
+      (ternary_expression
+        condition: (word)
+        consequence: (variable_ref
+          (simple_variable_name)
+          modifier: (expansion_modifier))
+        alternative: (word)))))

@@ -8052,11 +8052,13 @@
             }
           },
           {
-            "type": "NONKEYWORD_TOKEN",
+            "type": "ALIAS",
             "content": {
-              "type": "STRING",
-              "value": ":"
-            }
+              "type": "SYMBOL",
+              "name": "_ternary_colon"
+            },
+            "named": false,
+            "value": ":"
           },
           {
             "type": "FIELD",
@@ -12488,6 +12490,10 @@
     {
       "type": "SYMBOL",
       "name": "_subscript_key"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_ternary_colon"
     },
     {
       "type": "SYMBOL",
