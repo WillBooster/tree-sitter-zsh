@@ -18,6 +18,7 @@ test.each([
     (words: number) => 'x}#<<E\n"$(\n'.repeat(words / 4),
     true,
   ],
+  ['unfinished expansions after glob characters', (words: number) => 'x}*${"$(\n'.repeat(words / 4), true],
 ])('parses large %s inputs with proportional growth', { timeout: 60_000 }, (_, script, incomplete = false) => {
   const small = script(4000);
   const large = script(40_000);

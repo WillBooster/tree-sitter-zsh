@@ -2761,13 +2761,8 @@
                                 "value": "word"
                               },
                               {
-                                "type": "ALIAS",
-                                "content": {
-                                  "type": "SYMBOL",
-                                  "name": "_function_word_concatenation"
-                                },
-                                "named": true,
-                                "value": "concatenation"
+                                "type": "SYMBOL",
+                                "name": "concatenation"
                               }
                             ]
                           }
@@ -2855,49 +2850,6 @@
               {
                 "type": "SYMBOL",
                 "name": "_function_name_piece"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "_function_word_concatenation": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "word"
-        },
-        {
-          "type": "REPEAT1",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_concat"
-              },
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "word"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "_expansion_or_variable"
-                  },
-                  {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_special_character"
-                    },
-                    "named": true,
-                    "value": "word"
-                  }
-                ]
               }
             ]
           }
@@ -13045,10 +12997,6 @@
     [
       "redirected_statement",
       "command"
-    ],
-    [
-      "concatenation",
-      "_function_word_concatenation"
     ],
     [
       "_expression",

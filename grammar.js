@@ -78,7 +78,6 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$.redirected_statement, $.command],
-    [$.concatenation, $._function_word_concatenation],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
 
@@ -558,11 +557,7 @@ module.exports = grammar({
                 seq(
                   field(
                     'name',
-                    choice(
-                      $._word_or_word_with_colon,
-                      alias(sym('_function_name'), $.word),
-                      alias($._function_word_concatenation, $.concatenation)
-                    )
+                    choice($._word_or_word_with_colon, alias(sym('_function_name'), $.word), $.concatenation)
                   ),
                   alias(sym('_function_parens'), '()')
                 )
@@ -578,12 +573,6 @@ module.exports = grammar({
 
     _function_concatenated_name: ($) =>
       seq($._function_name_piece, repeat1(seq(sym('_concat'), $._function_name_piece))),
-
-    _function_word_concatenation: ($) =>
-      seq(
-        $.word,
-        repeat1(seq(sym('_concat'), choice($.word, $._expansion_or_variable, alias($._special_character, $.word))))
-      ),
 
     _function_name_piece: ($) =>
       choice($.word, $.string, $._expansion_or_variable, alias($._special_character, $.word)),
