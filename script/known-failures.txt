@@ -5,9 +5,7 @@ ohmyzsh/plugins/gradle/_gradle
 ohmyzsh/plugins/jfrog/jfrog.plugin.zsh
 ohmyzsh/plugins/xcode/xcode.plugin.zsh
 ohmyzsh/plugins/zsh-interactive-cd/zsh-interactive-cd.plugin.zsh
-ohmyzsh/plugins/zsh-syntax-highlighting/highlighters/brackets/brackets-highlighter.zsh
 ohmyzsh/themes/gallois.zsh-theme
 powerlevel10k/gitstatus/gitstatus.plugin.zsh
 powerlevel10k/internal/p10k.zsh
-powerlevel10k/internal/parser.zsh
 powerlevel10k/internal/wizard.zsh

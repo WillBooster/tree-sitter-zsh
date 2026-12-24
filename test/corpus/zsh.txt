@@ -382,3 +382,70 @@ for x in a b; { print $x } > out
             (simple_variable_name)))))
     redirect: (file_redirect
       destination: (word))))
+
+========================
+Quoted text inside case pattern classes and groups, and unmatched brackets
+========================
+
+case $c in
+  ["<{"]) open ;;
+  [yY$'\t']|$'ü') yes ;;
+  *('|'|['$']'(')*) group ;;
+  [\'\"]) quote ;;
+  \[) [ $c ] ;;
+esac
+a="$x"["$y"
+b="$x"["$y"
+
+---
+
+(program
+  (case_statement
+    value: (variable_ref
+      (simple_variable_name))
+    (case_item
+      value: (extglob_pattern)
+      (command
+        name: (command_name
+          (word))))
+    (case_item
+      value: (extglob_pattern)
+      value: (ansi_c_string)
+      (command
+        name: (command_name
+          (word))))
+    (case_item
+      value: (extglob_pattern)
+      (command
+        name: (command_name
+          (word))))
+    (case_item
+      value: (extglob_pattern)
+      (command
+        name: (command_name
+          (word))))
+    (case_item
+      value: (word)
+      (test_command
+        (variable_ref
+          (simple_variable_name)))))
+  (variable_assignment
+    name: (variable_name)
+    value: (concatenation
+      (string
+        (variable_ref
+          (simple_variable_name)))
+      (word)
+      (string
+        (variable_ref
+          (simple_variable_name)))))
+  (variable_assignment
+    name: (variable_name)
+    value: (concatenation
+      (string
+        (variable_ref
+          (simple_variable_name)))
+      (word)
+      (string
+        (variable_ref
+          (simple_variable_name))))))

@@ -794,6 +794,24 @@ static bool scan_pattern_escape(TSLexer *lexer) {
     return true;
 }
 
+// Quoted text inside a pattern group or bracket class, with the lexer on
+// the opening quote. A backslash escapes the next character in "..." and,
+// when ansi_c is set, in $'...'. Returns false if the quote isn't closed on
+// the line.
+static bool scan_quoted_pattern_text(TSLexer *lexer, bool ansi_c) {
+    int32_t quote = lexer->lookahead;
+    advance(lexer);
+    while (lexer->lookahead != quote) {
+        if (lexer->eof(lexer) || lexer->lookahead == '\n') return false;
+        if ((quote == '"' || ansi_c) && lexer->lookahead == '\\') {
+            advance(lexer);
+        }
+        advance(lexer);
+    }
+    advance(lexer);
+    return true;
+}
+
 // Read a bracket class [abc] [^)] []x] [!]x] [[:space:]] [^[:blank:]\#]
 // with the lexer on the opening '['. POSIX classes [:name:], [=c=] and
 // [.c.] inside it don't close it. Returns false (lexer advanced) if it
@@ -3133,17 +3151,22 @@ extglob_pattern:
             uint32_t start_col = lexer->get_column(lexer);
             while (!state.done) {
                 // A quote outside any group or bracket class ends the piece
-                // (quoted text is its own node: (?*' '*)). Inside a group
-                // the piece runs on as before: *('`'|['<>=$']'(')*)
-                // can't continue a group's alternatives after a quote.
-                if ((lexer->lookahead == '\'' || lexer->lookahead == '"') &&
-                    state.bracket_depth == 0 && state.paren_depth == 0) {
-                    lexer->mark_end(lexer);
-                    if (lexer->get_column(lexer) == start_col) {
-                        return false;
+                // (quoted text is its own node: (?*' '*)). Inside one the
+                // quoted text belongs to the pattern, and its brackets are
+                // literal: ["([{"] and *('`'|['<>=$']'(')*).
+                if (lexer->lookahead == '\'' || lexer->lookahead == '"') {
+                    if (state.bracket_depth == 0 && state.paren_depth == 0) {
+                        lexer->mark_end(lexer);
+                        if (lexer->get_column(lexer) == start_col) {
+                            return false;
+                        }
+                        lexer->result_symbol = EXTGLOB_PATTERN;
+                        return true;
                     }
-                    lexer->result_symbol = EXTGLOB_PATTERN;
-                    return true;
+                    if (!scan_quoted_pattern_text(lexer, false)) return false;
+                    state.saw_non_alphadot = true;
+                    lexer->mark_end(lexer);
+                    continue;
                 }
                 switch (lexer->lookahead) {
                 case '\0':
@@ -3209,6 +3232,14 @@ extglob_pattern:
                             scanner->last_glob_paren_depth = state.paren_depth;
                             return state.saw_non_alphadot;
                         }
+                        if (lexer->lookahead == '\'' &&
+                            (state.bracket_depth > 0 || state.paren_depth > 0)) {
+                            if (!scan_quoted_pattern_text(lexer, true)) {
+                                return false;
+                            }
+                            lexer->mark_end(lexer);
+                            continue;
+                        }
                     }
                     if (was_space) {
                         lexer->mark_end(lexer);
@@ -3230,7 +3261,8 @@ extglob_pattern:
                         }
                         advance(lexer);
                         if (iswspace(lexer->lookahead) ||
-                            lexer->lookahead == '"') {
+                            lexer->lookahead == '"' ||
+                            lexer->lookahead == '\'') {
                             advance(lexer);
                         }
                     } else {
