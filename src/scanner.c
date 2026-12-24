@@ -337,11 +337,6 @@ static bool scan_modifier_other(TSLexer *lexer) {
     return true;
 }
 
-// A function name with ':' in it, read whole (zinit::setup, :helper,
-// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
-// keyword an assignment or a command could stand there, so '()' must follow.
-// A quote, expansion or brace that continues the name leaves it to the
-// grammar's concatenation.
 #define PRIVATE_LENGTH 7
 
 // The number of characters of `private` read so far, or more once they differ
@@ -396,6 +391,11 @@ static bool scan_private(TSLexer *lexer) {
     }
 }
 
+// A function name with ':' in it, read whole (zinit::setup, :helper,
+// _whois:whois.nic.ad.jp, plugin-template::main). Without the `function`
+// keyword an assignment or a command could stand there, so '()' must follow.
+// A quote, expansion or brace that continues the name leaves it to the
+// grammar's concatenation.
 static bool scan_function_name(TSLexer *lexer, const bool *valid_symbols) {
     bool saw_colon = false;
     for (;;) {
