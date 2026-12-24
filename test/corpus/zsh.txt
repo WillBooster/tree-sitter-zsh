@@ -271,3 +271,31 @@ run.step:${name} "$1"
     argument: (string
       (variable_ref
         (special_variable_name)))))
+
+========================
+Function definition in a case arm inside a quoted command substitution
+========================
+
+x="$(
+  case a in
+    a) foo() { :; } ;;
+  esac
+)"
+
+---
+
+(program
+  (variable_assignment
+    name: (variable_name)
+    value: (string
+      (command_substitution
+        (case_statement
+          value: (word)
+          (case_item
+            value: (word)
+            (function_definition
+              name: (word)
+              body: (compound_statement
+                (command
+                  name: (command_name
+                    (word)))))))))))

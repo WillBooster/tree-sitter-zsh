@@ -1953,7 +1953,10 @@ after_concat:
          valid_symbols[ZSH_EXTENDED_GLOB_FLAGS] ||
          valid_symbols[FUNCTION_PARENS]) &&
         !in_error_recovery(valid_symbols) &&
-        (was_just_bare_dollar || get_current_context(scanner) != CTX_STRING)) {
+        // A function name never stands in string content, so FUNCTION_PARENS
+        // needs no context: a case arm's `)` pops the context of "$(".
+        (was_just_bare_dollar || get_current_context(scanner) != CTX_STRING ||
+         valid_symbols[FUNCTION_PARENS])) {
         // Blank before the '(' means it starts a word ((#q)foo: flags);
         // directly after pattern text it can be a qualifier (*(#qN)).
         // Earlier handlers may already have skipped the blank, so use the
