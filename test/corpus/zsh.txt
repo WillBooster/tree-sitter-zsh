@@ -744,3 +744,26 @@ print $((a?$b:t:d))
           (simple_variable_name)
           modifier: (expansion_modifier))
         alternative: (word)))))
+
+========================
+Private parameters with array values
+========================
+
+private -aU files=( ${dir}/*.zsh(N) ) names=()
+
+---
+
+(program
+  (declaration_command
+    argument: (word)
+    (variable_assignment
+      name: (variable_name)
+      value: (array
+        (concatenation
+          (expansion
+            name: (simple_variable_name))
+          (glob_pattern
+            qualifier: (zsh_glob_qualifier)))))
+    (variable_assignment
+      name: (variable_name)
+      value: (array))))

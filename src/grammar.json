@@ -3249,6 +3249,10 @@
               },
               {
                 "type": "STRING",
+                "value": "private"
+              },
+              {
+                "type": "STRING",
                 "value": "integer"
               },
               {
