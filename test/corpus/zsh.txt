@@ -208,34 +208,34 @@ function tool::run { :; }
 
 (program
   (function_definition
-    (concatenation
+    name: (concatenation
       (word)
       (expansion
-        (simple_variable_name)))
-    (compound_statement
+        name: (simple_variable_name)))
+    body: (compound_statement
       (command
-        (command_name
+        name: (command_name
           (word)))))
   (function_definition
-    (concatenation
+    name: (concatenation
       (word)
       (string
         (expansion
           (expansion_default
-            (special_variable_name)))))
-    (compound_statement
+            name: (special_variable_name)))))
+    body: (compound_statement
       (command
-        (command_name
+        name: (command_name
           (word)))))
   (function_definition
-    (glob_pattern)
-    (compound_statement
+    name: (glob_pattern)
+    body: (compound_statement
       (command
-        (command_name
+        name: (command_name
           (word)))))
   (function_definition
-    (word)
-    (compound_statement
+    name: (word)
+    body: (compound_statement
       (command
-        (command_name
+        name: (command_name
           (word))))))
