@@ -394,6 +394,7 @@ case $c in
   [\'\"]) quote ;;
   \[) [ $c ] ;;
 esac
+ls *[\ ]* \*.rb
 a="$x"["$y"
 b="$x"]"$y"
 
@@ -429,6 +430,11 @@ b="$x"]"$y"
       (test_command
         (variable_ref
           (simple_variable_name)))))
+  (command
+    name: (command_name
+      (word))
+    argument: (glob_pattern)
+    argument: (word))
   (variable_assignment
     name: (variable_name)
     value: (concatenation
