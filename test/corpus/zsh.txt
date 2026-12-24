@@ -528,3 +528,47 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${wor
         name: (simple_variable_name)
         offset: (number)
         modifier: (expansion_modifier)))))
+
+========================
+Associative array keys with blanks, hashes and leading glob characters
+========================
+
+print ${end[CONTAINER ID]} $functions[@jov.async] ${total[1 + 2]} ${flag[16#ff]}
+emoji[keycap_#]=1 emoji[keycap_#_plain]=2 colors[*.md]=3
+
+---
+
+(program
+  (command
+    name: (command_name
+      (word))
+    argument: (expansion
+      name: (simple_variable_name)
+      index: (word))
+    argument: (variable_ref
+      (simple_variable_name)
+      index: (word))
+    argument: (expansion
+      name: (simple_variable_name)
+      index: (binary_expression
+        left: (number)
+        right: (number)))
+    argument: (expansion
+      name: (simple_variable_name)
+      index: (number)))
+  (variable_assignments
+    (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (word))
+      value: (number))
+    (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (word))
+      value: (number))
+    (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (word))
+      value: (number))))

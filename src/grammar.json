@@ -5345,6 +5345,15 @@
                   {
                     "type": "SYMBOL",
                     "name": "array_at"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_subscript_key"
+                    },
+                    "named": true,
+                    "value": "word"
                   }
                 ]
               }
@@ -5431,6 +5440,15 @@
                   {
                     "type": "SYMBOL",
                     "name": "array_at"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_subscript_key"
+                    },
+                    "named": true,
+                    "value": "word"
                   },
                   {
                     "type": "SYMBOL",
@@ -13327,6 +13345,10 @@
     {
       "type": "SYMBOL",
       "name": "_in_after_newline"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_subscript_key"
     },
     {
       "type": "SYMBOL",
