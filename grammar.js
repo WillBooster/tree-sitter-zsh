@@ -87,10 +87,10 @@ module.exports = grammar({
   name: 'zsh',
 
   conflicts: ($) => [
-    [$._condition],
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$._short_function_body, $.command],
+    [$._short_function_body, $.command, $.variable_assignments],
     [$.redirected_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
@@ -385,9 +385,10 @@ module.exports = grammar({
     while_statement: ($) =>
       seq(
         choice('while', 'until'),
-        field('condition', $._condition),
-
-        field('body', choice($.do_group, $.compound_statement))
+        choice(
+          seq(field('condition', $._condition), field('body', $.do_group)),
+          seq(field('condition', $._short_condition), field('body', $._short_body))
+        )
       ),
 
     repeat_statement: ($) =>
@@ -426,10 +427,19 @@ module.exports = grammar({
           'fi'
         ),
 
-        prec.right(seq('if', field('condition', $._short_condition), field('body', $.compound_statement)))
+        prec.right(seq('if', field('condition', $._short_condition), field('body', $._short_body)))
       ),
 
-    _short_condition: ($) => choice($.test_command, $.compound_statement),
+    _short_condition: ($) =>
+      choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command)),
+    // `{ ... }` ends the statement, while a command without braces takes the
+    // operators after it: `if (( a )) { b } && c` but `if (( a )) (b && c)`.
+    _short_body: ($) =>
+      choice(
+        prec(1, $.compound_statement),
+        prec(-3, choice($.command, $.redirected_statement, $.variable_assignment, $.list, $.pipeline))
+      ),
+    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement))),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional($._terminated_statement)),
 
@@ -803,7 +813,8 @@ module.exports = grammar({
         field('value', choice($._literal, $.array, sym('_empty_value'), alias($._comment_word, $.word)))
       ),
 
-    variable_assignments: ($) => prec.dynamic(1, seq($.variable_assignment, repeat1($.variable_assignment))),
+    variable_assignments: ($) =>
+      prec.dynamic(1, prec.right(seq($.variable_assignment, repeat1($.variable_assignment)))),
 
     subscript: ($) => prec.left(seq(field('name', sym('variable_name')), '[', $._subscript_body_with_string, ']')),
 

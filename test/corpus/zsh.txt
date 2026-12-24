@@ -1055,3 +1055,58 @@ source $0:A:h/lib/$name.zsh ${name:F[2]h}
       (expansion_with_modifier
         name: (simple_variable_name)
         modifier: (expansion_modifier)))))
+
+========================
+Conditions followed directly by their body
+========================
+
+if (( a )) b c > d
+while ! (( a )) b && c
+if [[ a ]] b[c]=1
+if ((a)){b;} elif ((c)){d;}
+
+---
+
+(program
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (redirected_statement
+      body: (command
+        name: (command_name
+          (word))
+        argument: (word))
+      redirect: (file_redirect
+        destination: (word))))
+  (while_statement
+    condition: (negated_command
+      (test_command
+        (word)))
+    body: (list
+      (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (word))
+      value: (number)))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))
+      (elif_clause
+        condition: (test_command
+          (word))
+        (command
+          name: (command_name
+            (word)))))))
