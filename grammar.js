@@ -1068,6 +1068,7 @@ module.exports = grammar({
     _regex_match_literal: ($) =>
       choice(
         alias(sym('_regex_no_space'), sym('regex')),
+        alias(sym('_literal_dollar'), sym('regex')),
         $.word,
         $.string,
         $.raw_string,

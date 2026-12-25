@@ -6,4 +6,3 @@ powerlevel10k/gitstatus/gitstatus.plugin.zsh
 powerlevel10k/internal/p10k.zsh
 powerlevel10k/internal/wizard.zsh
 prompt/mnml.zsh
-zsh_completion_framework/zsh/do.git-do/clone
