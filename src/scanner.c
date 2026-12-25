@@ -167,6 +167,10 @@ static inline bool is_name_character(int32_t c) {
     return is_letter(c) || is_digit(c) || c == '_';
 }
 
+static inline bool starts_name(TSLexer *lexer) {
+    return is_letter(lexer->lookahead) || lexer->lookahead == '_';
+}
+
 static inline bool is_blank(int32_t c) { return c == ' ' || c == '\t'; }
 
 static inline bool ends_word(TSLexer *lexer) {
@@ -585,7 +589,7 @@ static bool scan_private(TSLexer *lexer) {
             !has_name && (lexer->lookahead == '-' || lexer->lookahead == '+');
         if (is_option) {
             advance(lexer);
-        } else if (is_letter(lexer->lookahead) || lexer->lookahead == '_') {
+        } else if (starts_name(lexer)) {
             has_name = true;
         } else {
             break;
@@ -964,6 +968,18 @@ static Subscript read_subscript(TSLexer *lexer) {
         advance(lexer);
         return lexer->lookahead == ']' ? ARITHMETIC_SUBSCRIPT : TEXT_SUBSCRIPT;
     }
+    if (is_one_of(first, "+-")) {
+        // Real scripts use `-x`, `+x` and `--name` as keys, but `-1` and `++i`
+        // as numbers.
+        advance(lexer);
+        bool is_doubled = first == '-' && lexer->lookahead == '-';
+        if (is_doubled)
+            advance(lexer);
+        if (starts_name(lexer) || (is_doubled && lexer->lookahead == '$'))
+            return TEXT_SUBSCRIPT;
+        if (first == '+' && lexer->lookahead == '+')
+            advance(lexer);
+    }
     enum { OPERATOR, NUMBER, NAME, EXPANSION } last = OPERATOR;
     bool after_blank = false;
     bool is_ternary = false;
@@ -972,8 +988,8 @@ static Subscript read_subscript(TSLexer *lexer) {
         if (lexer->eof(lexer) || c == '\n')
             return UNCLOSED_SUBSCRIPT;
         if (c == ']') {
-            return last == OPERATOR && length > 0 ? TEXT_SUBSCRIPT
-                                                  : ARITHMETIC_SUBSCRIPT;
+            return last == OPERATOR && first != ']' ? TEXT_SUBSCRIPT
+                                                    : ARITHMETIC_SUBSCRIPT;
         }
         bool is_blank_before = after_blank;
         after_blank = is_blank(c);
@@ -993,6 +1009,11 @@ static Subscript read_subscript(TSLexer *lexer) {
                 advance(lexer);
                 if (last == OPERATOR) {
                     last = !is_name ? EXPANSION : is_digit(c) ? NUMBER : NAME;
+                } else if (last == NUMBER && !is_digit(c) && c != '_') {
+                    // `16#ff`, `0xff` and `1e3`, but not the key `7za`
+                    if (!is_one_of(c, "#xXeE"))
+                        return TEXT_SUBSCRIPT;
+                    last = EXPANSION;
                 }
                 continue;
             }
@@ -1007,6 +1028,20 @@ static Subscript read_subscript(TSLexer *lexer) {
         }
         is_ternary |= c == '?';
         advance(lexer);
+        // `zle-line-init`, `fg-$color` and `$user/$name` are keys, but `i-1`,
+        // `1-correct` and `end-$#prefix` are arithmetic.
+        if (c == '*' && lexer->lookahead == '_')
+            return TEXT_SUBSCRIPT; // `keycap_*_unqualified`
+        if (is_one_of(c, "-/") && !is_blank_before &&
+            (last == NAME || last == EXPANSION)) {
+            if (starts_name(lexer))
+                return TEXT_SUBSCRIPT;
+            if (lexer->lookahead == '$' && (c == '/' || last == NAME)) {
+                advance(lexer);
+                if (lexer->lookahead != '#')
+                    return TEXT_SUBSCRIPT;
+            }
+        }
         if (is_one_of(c, "+-*&|<>=") && lexer->lookahead == c) {
             advance(lexer);
             // `i++` is an operand, but `a--b` is not arithmetic.
