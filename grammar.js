@@ -91,6 +91,7 @@ module.exports = grammar({
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$._short_function_body, $.command],
+    [$._short_function_body, $.command, $.variable_assignments],
     [$.redirected_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
@@ -108,6 +109,7 @@ module.exports = grammar({
     $._simple_variable_name,
     $._special_variable_name,
     $._statement_not_subshell,
+    $._statement_not_assignment,
     $._redirect,
     $._word_or_word_with_colon,
     $._function_name_piece,
@@ -232,11 +234,11 @@ module.exports = grammar({
 
     _statement_or_comment: ($) => choice($._statement_not_subshell, $.subshell, $.comment),
 
-    _statement_not_subshell: ($) =>
+    _statement_not_subshell: ($) => choice($._statement_not_assignment, $.variable_assignment, $.variable_assignments),
+
+    _statement_not_assignment: ($) =>
       choice(
         $.redirected_statement,
-        $.variable_assignment,
-        $.variable_assignments,
         $.command,
         $.declaration_command,
         $.unset_command,
@@ -315,14 +317,29 @@ module.exports = grammar({
       ),
 
     redirected_statement: ($) =>
-      prec.dynamic(
-        -1,
-        prec.right(
+      choice(
+        prec.dynamic(
           -1,
-          choice(
-            seq(field('body', $._statement), field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))),
-            seq(field('body', choice($.if_statement, $.while_statement)), $.herestring_redirect),
-            field('redirect', repeat1($._redirect))
+          prec.right(
+            -1,
+            choice(
+              seq(
+                field('body', choice($._statement_not_assignment, $.subshell)),
+                field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))
+              ),
+              seq(field('body', choice($.if_statement, $.while_statement)), $.herestring_redirect),
+              field('redirect', repeat1($._redirect))
+            )
+          )
+        ),
+        // `a=b > c` can end here, where `command` would skip the newline and take the next line as its name
+        prec.dynamic(
+          2,
+          prec.right(
+            seq(
+              field('body', choice($.variable_assignment, $.variable_assignments)),
+              field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))
+            )
           )
         )
       ),
@@ -385,9 +402,10 @@ module.exports = grammar({
     while_statement: ($) =>
       seq(
         choice('while', 'until'),
-        field('condition', $._condition),
-
-        field('body', choice($.do_group, $.compound_statement))
+        choice(
+          seq(field('condition', $._condition), field('body', choice($.do_group, $.compound_statement))),
+          seq(field('condition', $._short_condition), field('body', $._short_body))
+        )
       ),
 
     repeat_statement: ($) =>
@@ -426,10 +444,37 @@ module.exports = grammar({
           'fi'
         ),
 
-        prec.right(seq('if', field('condition', $._short_condition), field('body', $.compound_statement)))
+        prec.right(seq('if', field('condition', $._short_condition), field('body', $._short_body)))
       ),
 
-    _short_condition: ($) => choice($.test_command, $.compound_statement),
+    _short_condition: ($) =>
+      // A redirect belongs to the condition: `if [[ a ]] 2> b; then c; fi`
+      prec(-2, choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command))),
+    // `{ ... }` ends the statement, while a command without braces takes the operators after it: `&& c` belongs to the
+    // loop in `while (( a )) { b } && c` but to the body in `while (( a )) b && c`.
+    _short_body: ($) =>
+      choice(
+        prec(1, $.compound_statement),
+        prec(
+          -3,
+          choice(
+            $.command,
+            $.redirected_statement,
+            $.variable_assignment,
+            $.variable_assignments,
+            $.declaration_command,
+            $.unset_command,
+            $.test_command,
+            $.negated_command,
+            $._control_statement,
+            $.if_statement,
+            $.subshell,
+            $.list,
+            $.pipeline
+          )
+        )
+      ),
+    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement))),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional($._terminated_statement)),
 
@@ -803,7 +848,8 @@ module.exports = grammar({
         field('value', choice($._literal, $.array, sym('_empty_value'), alias($._comment_word, $.word)))
       ),
 
-    variable_assignments: ($) => prec.dynamic(1, seq($.variable_assignment, repeat1($.variable_assignment))),
+    variable_assignments: ($) =>
+      prec.dynamic(1, prec.right(seq($.variable_assignment, repeat1($.variable_assignment)))),
 
     subscript: ($) => prec.left(seq(field('name', sym('variable_name')), '[', $._subscript_body_with_string, ']')),
 
@@ -954,12 +1000,15 @@ module.exports = grammar({
                 '&>>|',
                 '&>>!'
               ),
-              field('destination', repeat1($._literal))
+              field('destination', $._destinations)
             ),
             seq(choice('<&-', '>&-'), optional(field('destination', $._literal)))
           )
         )
       ),
+
+    // `a=b > c d`: `d` is preferably a command, not another destination
+    _destinations: ($) => prec.left(choice($._literal, prec.dynamic(-4, seq($._destinations, $._literal)))),
 
     _named_fd_redirect: ($) =>
       prec.left(

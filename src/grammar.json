@@ -273,7 +273,7 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "redirected_statement"
+          "name": "_statement_not_assignment"
         },
         {
           "type": "SYMBOL",
@@ -282,6 +282,15 @@
         {
           "type": "SYMBOL",
           "name": "variable_assignments"
+        }
+      ]
+    },
+    "_statement_not_assignment": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "redirected_statement"
         },
         {
           "type": "SYMBOL",
@@ -552,23 +561,124 @@
       }
     },
     "redirected_statement": {
-      "type": "PREC_DYNAMIC",
-      "value": -1,
-      "content": {
-        "type": "PREC_RIGHT",
-        "value": -1,
-        "content": {
-          "type": "CHOICE",
-          "members": [
-            {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PREC_DYNAMIC",
+          "value": -1,
+          "content": {
+            "type": "PREC_RIGHT",
+            "value": -1,
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "body",
+                      "content": {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "_statement_not_assignment"
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "subshell"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "redirect",
+                      "content": {
+                        "type": "REPEAT1",
+                        "content": {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_redirect"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "heredoc_redirect"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "body",
+                      "content": {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "if_statement"
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "while_statement"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "herestring_redirect"
+                    }
+                  ]
+                },
+                {
+                  "type": "FIELD",
+                  "name": "redirect",
+                  "content": {
+                    "type": "REPEAT1",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_redirect"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "PREC_DYNAMIC",
+          "value": 2,
+          "content": {
+            "type": "PREC_RIGHT",
+            "value": 0,
+            "content": {
               "type": "SEQ",
               "members": [
                 {
                   "type": "FIELD",
                   "name": "body",
                   "content": {
-                    "type": "SYMBOL",
-                    "name": "_statement"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "variable_assignment"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "variable_assignments"
+                      }
+                    ]
                   }
                 },
                 {
@@ -592,47 +702,10 @@
                   }
                 }
               ]
-            },
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "body",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "if_statement"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "while_statement"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "herestring_redirect"
-                }
-              ]
-            },
-            {
-              "type": "FIELD",
-              "name": "redirect",
-              "content": {
-                "type": "REPEAT1",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_redirect"
-                }
-              }
             }
-          ]
+          }
         }
-      }
+      ]
     },
     "for_statement": {
       "type": "SEQ",
@@ -1101,29 +1174,60 @@
           ]
         },
         {
-          "type": "FIELD",
-          "name": "condition",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_condition"
-          }
-        },
-        {
-          "type": "FIELD",
-          "name": "body",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "do_group"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "compound_statement"
-              }
-            ]
-          }
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "condition",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_condition"
+                  }
+                },
+                {
+                  "type": "FIELD",
+                  "name": "body",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "do_group"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "compound_statement"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "condition",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_short_condition"
+                  }
+                },
+                {
+                  "type": "FIELD",
+                  "name": "body",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_short_body"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -1406,7 +1510,7 @@
                 "name": "body",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "compound_statement"
+                  "name": "_short_body"
                 }
               }
             ]
@@ -1415,17 +1519,130 @@
       ]
     },
     "_short_condition": {
+      "type": "PREC",
+      "value": -2,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "test_command"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "compound_statement"
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_negated_short_condition"
+            },
+            "named": true,
+            "value": "negated_command"
+          }
+        ]
+      }
+    },
+    "_short_body": {
       "type": "CHOICE",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "test_command"
+          "type": "PREC",
+          "value": 1,
+          "content": {
+            "type": "SYMBOL",
+            "name": "compound_statement"
+          }
         },
         {
-          "type": "SYMBOL",
-          "name": "compound_statement"
+          "type": "PREC",
+          "value": -3,
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "redirected_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "variable_assignment"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "variable_assignments"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "declaration_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "unset_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "test_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "negated_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_control_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "if_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "subshell"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "list"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "pipeline"
+              }
+            ]
+          }
         }
       ]
+    },
+    "_negated_short_condition": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "!"
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "test_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "compound_statement"
+              }
+            ]
+          }
+        ]
+      }
     },
     "elif_clause": {
       "type": "SEQ",
@@ -3730,20 +3947,24 @@
       "type": "PREC_DYNAMIC",
       "value": 1,
       "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "variable_assignment"
-          },
-          {
-            "type": "REPEAT1",
-            "content": {
+        "type": "PREC_RIGHT",
+        "value": 0,
+        "content": {
+          "type": "SEQ",
+          "members": [
+            {
               "type": "SYMBOL",
               "name": "variable_assignment"
+            },
+            {
+              "type": "REPEAT1",
+              "content": {
+                "type": "SYMBOL",
+                "name": "variable_assignment"
+              }
             }
-          }
-        ]
+          ]
+        }
       }
     },
     "subscript": {
@@ -5164,11 +5385,8 @@
                     "type": "FIELD",
                     "name": "destination",
                     "content": {
-                      "type": "REPEAT1",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_literal"
-                      }
+                      "type": "SYMBOL",
+                      "name": "_destinations"
                     }
                   }
                 ]
@@ -5208,6 +5426,36 @@
                 ]
               }
             ]
+          }
+        ]
+      }
+    },
+    "_destinations": {
+      "type": "PREC_LEFT",
+      "value": 0,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_literal"
+          },
+          {
+            "type": "PREC_DYNAMIC",
+            "value": -4,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_destinations"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_literal"
+                }
+              ]
+            }
           }
         ]
       }
@@ -12440,6 +12688,11 @@
       "command"
     ],
     [
+      "_short_function_body",
+      "command",
+      "variable_assignments"
+    ],
+    [
       "redirected_statement",
       "command"
     ],
@@ -12755,6 +13008,7 @@
     "_simple_variable_name",
     "_special_variable_name",
     "_statement_not_subshell",
+    "_statement_not_assignment",
     "_redirect",
     "_word_or_word_with_colon",
     "_function_name_piece"

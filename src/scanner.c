@@ -2776,6 +2776,12 @@ after_concat:
                 }
                 return true;
             }
+            if (valid_symbols[FILE_DESCRIPTOR] &&
+                (lexer->lookahead == '>' || lexer->lookahead == '<')) {
+                lexer->mark_end(lexer);
+                lexer->result_symbol = FILE_DESCRIPTOR;
+                return true;
+            }
             // Digit not followed by = or [ — fall through to let the normal
             // VARIABLE_NAME loop or FILE_DESCRIPTOR handler deal with it.
             // Reset so the rejection block below can work as usual.

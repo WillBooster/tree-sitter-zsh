@@ -1055,3 +1055,150 @@ source $0:A:h/lib/$name.zsh ${name:F[2]h}
       (expansion_with_modifier
         name: (simple_variable_name)
         modifier: (expansion_modifier)))))
+
+========================
+Assignments and commands with redirects
+========================
+
+a=b 2> c
+d=e f=g > h
+a=b > c d
+2> f a
+
+---
+
+(program
+  (redirected_statement
+    body: (variable_assignment
+      name: (variable_name)
+      value: (word))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word)))
+  (redirected_statement
+    body: (variable_assignments
+      (variable_assignment
+        name: (variable_name)
+        value: (word))
+      (variable_assignment
+        name: (variable_name)
+        value: (word)))
+    redirect: (file_redirect
+      destination: (word)))
+  (command
+    (variable_assignment
+      name: (variable_name)
+      value: (word))
+    redirect: (file_redirect
+      destination: (word))
+    name: (command_name
+      (word)))
+  (command
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word))
+    name: (command_name
+      (word))))
+
+========================
+Conditions followed directly by their body
+========================
+
+if (( a )) b c > d
+while ! (( a )) b && c
+while (( a )) || (b) { c; }
+if [[ a ]] b[c]=1
+if (( a )) typeset b=c
+if (( a )) (( b++ ))
+if [[ a ]] ! (b)
+if [[ a ]] 2> b; then c; fi
+if ((a)){b;} elif ((c)){d;}
+
+---
+
+(program
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (redirected_statement
+      body: (command
+        name: (command_name
+          (word))
+        argument: (word))
+      redirect: (file_redirect
+        destination: (word))))
+  (while_statement
+    condition: (negated_command
+      (test_command
+        (word)))
+    body: (list
+      (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (list
+      (test_command
+        (word))
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (word))
+      value: (number)))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (declaration_command
+      (variable_assignment
+        name: (variable_name)
+        value: (word))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (test_command
+      (postfix_expression
+        (word))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (negated_command
+      (subshell
+        (command
+          name: (command_name
+            (word))))))
+  (if_statement
+    condition: (redirected_statement
+      body: (test_command
+        (word))
+      redirect: (file_redirect
+        descriptor: (file_descriptor)
+        destination: (word)))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (test_command
+      (word))
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))
+      (elif_clause
+        condition: (test_command
+          (word))
+        (command
+          name: (command_name
+            (word)))))))
