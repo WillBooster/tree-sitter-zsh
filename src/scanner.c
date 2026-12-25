@@ -2802,7 +2802,6 @@ after_concat:
                 } else if (lexer->lookahead == '<') {
                     advance(lexer);
                     lexer->result_symbol = HERESTRING;
-                    return true;
                 } else if (lexer->lookahead == '=') {
                     return false;
                 } else {
@@ -2810,6 +2809,7 @@ after_concat:
                     array_push(&scanner->heredocs, heredoc);
                     lexer->result_symbol = HEREDOC_ARROW;
                 }
+                lexer->mark_end(lexer);
                 return true;
             }
             return false;
