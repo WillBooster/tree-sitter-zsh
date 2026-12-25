@@ -135,6 +135,7 @@ module.exports = grammar({
     sym('arithmetic_char_code'),
     sym('test_operator'),
     sym('_test_logical_operator'),
+    sym('_test_arithmetic_operator'),
     sym('_test_pattern_operator'),
     sym('_test_regex_operator'),
     sym('_text'),
@@ -538,6 +539,10 @@ module.exports = grammar({
             endedWord(field('right', $._word))
           ),
           seq(
+            field('operator', alias(sym('_test_arithmetic_operator'), sym('test_operator'))),
+            field('right', alias($._test_arithmetic, $.arithmetic_expansion))
+          ),
+          seq(
             field(
               'operator',
               choice(
@@ -549,6 +554,9 @@ module.exports = grammar({
           )
         )
       ),
+
+    _test_arithmetic: ($) =>
+      seq(sym('_arithmetic_command_start'), '((', $._arithmetic_list, alias(sym('_arithmetic_close'), '))')),
 
     _test_group: ($) => seq('(', $._test_condition, ')'),
 

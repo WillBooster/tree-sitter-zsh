@@ -2,7 +2,6 @@
 #include "tree_sitter/parser.h"
 
 #include <string.h>
-#include <wctype.h>
 
 // Keep in the order of `externals` in grammar.js.
 enum TokenType {
@@ -77,6 +76,7 @@ enum TokenType {
     // Tests and text
     TEST_OPERATOR,
     TEST_LOGICAL_OPERATOR,
+    TEST_ARITHMETIC_OPERATOR,
     TEST_PATTERN_OPERATOR,
     TEST_REGEX_OPERATOR,
     TEXT,
@@ -151,14 +151,26 @@ static inline bool is_one_of(int32_t c, const char *characters) {
     return false;
 }
 
+// The classes hold only ASCII characters, as in the grammar. Those of
+// `wctype.h` depend on the C library and the locale.
+static inline bool is_space(int32_t c) {
+    return c == ' ' || (c >= '\t' && c <= '\r');
+}
+
+static inline bool is_digit(int32_t c) { return c >= '0' && c <= '9'; }
+
+static inline bool is_letter(int32_t c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
 static inline bool is_name_character(int32_t c) {
-    return iswalnum((wint_t)c) || c == '_';
+    return is_letter(c) || is_digit(c) || c == '_';
 }
 
 static inline bool is_blank(int32_t c) { return c == ' ' || c == '\t'; }
 
 static inline bool ends_word(TSLexer *lexer) {
-    return lexer->eof(lexer) || iswspace((wint_t)lexer->lookahead) ||
+    return lexer->eof(lexer) || is_space(lexer->lookahead) ||
            is_one_of(lexer->lookahead, ";&|<>()");
 }
 
@@ -270,7 +282,7 @@ static bool skip_blanks(TSLexer *lexer, const bool *valid_symbols) {
                 skip(lexer);
             if (lexer->lookahead != '\n')
                 return false;
-        } else if (lexer->eof(lexer) || !iswspace((wint_t)c) ||
+        } else if (lexer->eof(lexer) || !is_space(c) ||
                    (c == '\n' && valid_symbols[NEWLINE])) {
             return true;
         }
@@ -375,7 +387,7 @@ static bool scan_heredoc_body_start(Scanner *scanner, TSLexer *lexer) {
     Heredoc *heredoc = find_heredoc(scanner, false);
     if (!heredoc)
         return false;
-    while (lexer->lookahead != '\n' && iswspace((wint_t)lexer->lookahead))
+    while (lexer->lookahead != '\n' && is_space(lexer->lookahead))
         skip(lexer);
     if (lexer->lookahead != '\n')
         return false;
@@ -475,7 +487,7 @@ static Group read_group(TSLexer *lexer, int32_t open, int32_t close) {
             continue;
         }
         advance(lexer);
-        if (iswspace((wint_t)c)) {
+        if (is_space(c)) {
             group.has_blank = true;
             continue;
         }
@@ -530,7 +542,7 @@ static Name read_name(TSLexer *lexer) {
         if (name.length < KEYWORD_LENGTH) {
             name.text[name.length] = (char)lexer->lookahead;
         }
-        name.is_number &= lexer->lookahead >= '0' && lexer->lookahead <= '9';
+        name.is_number &= is_digit(lexer->lookahead);
         name.length++;
         advance(lexer);
     }
@@ -573,8 +585,7 @@ static bool scan_private(TSLexer *lexer) {
             !has_name && (lexer->lookahead == '-' || lexer->lookahead == '+');
         if (is_option) {
             advance(lexer);
-        } else if (iswalpha((wint_t)lexer->lookahead) ||
-                   lexer->lookahead == '_') {
+        } else if (is_letter(lexer->lookahead) || lexer->lookahead == '_') {
             has_name = true;
         } else {
             break;
@@ -643,7 +654,7 @@ static bool scan_newline(Scanner *scanner, TSLexer *lexer,
     lexer->mark_end(lexer);
     lexer->result_symbol = NEWLINE;
     if (c == '\n') {
-        while (iswspace((wint_t)lexer->lookahead))
+        while (is_space(lexer->lookahead))
             skip(lexer);
         lexer->mark_end(lexer);
         if (valid_symbols[IN_AFTER_NEWLINE] && lexer->lookahead == 'i') {
@@ -704,7 +715,7 @@ static bool scan_case_item(Scanner *scanner, TSLexer *lexer,
         } else if (c == '(') {
             bool closed = skip_group(lexer, '(', ')');
             if (!closed || lexer->eof(lexer) || lexer->lookahead == ';' ||
-                iswspace((wint_t)lexer->lookahead)) {
+                is_space(lexer->lookahead)) {
                 return finish(lexer, CASE_OPEN);
             }
         }
@@ -808,7 +819,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
         if (counted) {
             int32_t delimiter = lexer->lookahead;
             if (lexer->eof(lexer) || is_name_character(delimiter) ||
-                iswspace((wint_t)delimiter)) {
+                is_space(delimiter)) {
                 return false;
             }
             advance(lexer);
@@ -824,7 +835,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
     if (is_one_of(lexer->lookahead, "aAcehlpPqQrtuxG&")) {
         bool takes_count = is_one_of(lexer->lookahead, "ht");
         advance(lexer);
-        while (takes_count && iswdigit((wint_t)lexer->lookahead)) {
+        while (takes_count && is_digit(lexer->lookahead)) {
             advance(lexer);
         }
         // `${x:len}` is a substring
@@ -845,7 +856,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
     advance(lexer);
     int32_t delimiter = lexer->lookahead;
     if (lexer->eof(lexer) || is_name_character(delimiter) ||
-        iswspace((wint_t)delimiter) || delimiter == '}') {
+        is_space(delimiter) || delimiter == '}') {
         return false;
     }
     advance(lexer);
@@ -859,8 +870,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
         return false;
     // The replacement runs to the next delimiter or the end of the word.
     while (!lexer->eof(lexer) && lexer->lookahead != delimiter &&
-           !iswspace((wint_t)lexer->lookahead) &&
-           !is_one_of(lexer->lookahead, "}\"")) {
+           !is_space(lexer->lookahead) && !is_one_of(lexer->lookahead, "}\"")) {
         if (lexer->lookahead == '\\')
             advance(lexer);
         advance(lexer);
@@ -888,8 +898,7 @@ static bool scan_subscript_flags(Scanner *scanner, TSLexer *lexer,
             is_pattern = true;
         } else if (is_one_of(flag, "snb")) {
             int32_t delimiter = lexer->lookahead;
-            if (lexer->eof(lexer) || delimiter == ')' ||
-                iswspace((wint_t)delimiter)) {
+            if (lexer->eof(lexer) || delimiter == ')' || is_space(delimiter)) {
                 return false;
             }
             advance(lexer);
@@ -983,9 +992,7 @@ static Subscript read_subscript(TSLexer *lexer) {
             if (is_name || c == '#') {
                 advance(lexer);
                 if (last == OPERATOR) {
-                    last = !is_name              ? EXPANSION
-                           : iswdigit((wint_t)c) ? NUMBER
-                                                 : NAME;
+                    last = !is_name ? EXPANSION : is_digit(c) ? NUMBER : NAME;
                 }
                 continue;
             }
@@ -1139,7 +1146,7 @@ static bool ends_operand(Scanner *scanner, TSLexer *lexer, Context context) {
         return true;
     switch (context) {
     case CTX_VALUE:
-        return c == '}' || iswspace((wint_t)c);
+        return c == '}' || is_space(c);
     case CTX_PATTERN:
     case CTX_REPLACEMENT:
         return c == '}';
@@ -1170,9 +1177,9 @@ static bool ends_operand(Scanner *scanner, TSLexer *lexer, Context context) {
             advance(lexer);
             return lexer->lookahead == '|';
         }
-        return iswspace((wint_t)c) || is_one_of(c, ")&;");
+        return is_space(c) || is_one_of(c, ")&;");
     case CTX_REGEX:
-        return iswspace((wint_t)c) || c == ')';
+        return is_space(c) || c == ')';
     case CTX_CASE_PATTERN:
         // Inside the optional parentheses, blanks can separate the words of a
         // pattern: `(a b | c)`.
@@ -1278,12 +1285,12 @@ static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
     case '<':
         // `<1-9>` is a part, unlike a redirection
         advance(lexer);
-        while (iswdigit((wint_t)lexer->lookahead))
+        while (is_digit(lexer->lookahead))
             advance(lexer);
         if (lexer->lookahead != '-')
             return finish(lexer, WORD_END);
         advance(lexer);
-        while (iswdigit((wint_t)lexer->lookahead))
+        while (is_digit(lexer->lookahead))
             advance(lexer);
         return finish(lexer, lexer->lookahead == '>' ? CONCAT : WORD_END);
     case '}':
@@ -1395,15 +1402,15 @@ static bool scan_glob_parenthesis(Scanner *scanner, TSLexer *lexer) {
 
 // A number or a letter in `{1..9}` or `{a..z}`
 static bool skip_range_bound(TSLexer *lexer) {
-    if (iswalpha((wint_t)lexer->lookahead)) {
+    if (is_letter(lexer->lookahead)) {
         advance(lexer);
         return true;
     }
     if (lexer->lookahead == '-')
         advance(lexer);
-    if (!iswdigit((wint_t)lexer->lookahead))
+    if (!is_digit(lexer->lookahead))
         return false;
-    while (iswdigit((wint_t)lexer->lookahead))
+    while (is_digit(lexer->lookahead))
         advance(lexer);
     return true;
 }
@@ -1418,7 +1425,7 @@ static bool scan_brace(Scanner *scanner, TSLexer *lexer,
     // of its own: `function {a,b}_x() ...` defines `a_x` and `b_x`.
     if (valid_symbols[BLOCK_START] &&
         (valid_symbols[VARIABLE_NAME] || !valid_symbols[WORD_BRACE_START] ||
-         iswspace((wint_t)c) || c == '}')) {
+         is_space(c) || c == '}')) {
         enter(scanner, CTX_BLOCK);
         return finish(lexer, BLOCK_START);
     }
@@ -1450,11 +1457,21 @@ static bool scan_test_operator(Scanner *scanner, TSLexer *lexer,
         Name name = read_name(lexer);
         if (name.length == 0 || !ends_word(lexer))
             return false;
-        bool is_logical = name_equals(&name, "a") || name_equals(&name, "o");
-        return finish_here(lexer,
-                           is_logical && valid_symbols[TEST_LOGICAL_OPERATOR]
-                               ? TEST_LOGICAL_OPERATOR
-                               : TEST_OPERATOR);
+        lexer->mark_end(lexer);
+        if (valid_symbols[TEST_LOGICAL_OPERATOR] &&
+            (name_equals(&name, "a") || name_equals(&name, "o"))) {
+            return finish(lexer, TEST_LOGICAL_OPERATOR);
+        }
+        // `-eq ((a + 1))`
+        while (is_blank(lexer->lookahead))
+            advance(lexer);
+        if (valid_symbols[TEST_ARITHMETIC_OPERATOR] &&
+            lexer->lookahead == '(') {
+            advance(lexer);
+            if (scan_double_parenthesis(lexer))
+                return finish(lexer, TEST_ARITHMETIC_OPERATOR);
+        }
+        return finish(lexer, TEST_OPERATOR);
     }
     if (!valid_symbols[TEST_PATTERN_OPERATOR])
         return false;
@@ -1519,7 +1536,7 @@ static bool scan_operand(Scanner *scanner, TSLexer *lexer,
 
 static bool scan_arithmetic(Scanner *scanner, TSLexer *lexer,
                             const bool *valid_symbols) {
-    while (iswspace((wint_t)lexer->lookahead))
+    while (is_space(lexer->lookahead))
         skip(lexer);
     if (!skip_blanks(lexer, valid_symbols))
         return false;
@@ -1783,7 +1800,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[EXPANSION_END] || valid_symbols[SUBSTITUTE_SEPARATOR] ||
         valid_symbols[SUBSTRING_OPERATOR] || valid_symbols[DEFAULT_OPERATOR]) {
         if (top == CTX_SUBSTRING) {
-            while (iswspace((wint_t)lexer->lookahead))
+            while (is_space(lexer->lookahead))
                 skip(lexer);
         }
         if (scan_expansion_operator(scanner, lexer, valid_symbols))

@@ -692,7 +692,10 @@ if (( a )) { b } elif (( max(1,b[1],c) )) { d }
           left: (variable_ref
             (simple_variable_name))
           operator: (test_operator)
-          right: (glob_pattern))))
+          right: (arithmetic_expansion
+            (binary_expression
+              left: (word)
+              right: (number))))))
     (command
       name: (command_name
         (word))))
@@ -1722,3 +1725,60 @@ x=$((a) | b) y=$(((c) + d))
           (parenthesized_expression
             (word))
           (word))))))
+
+========================
+Names outside ASCII as keys and after a dollar
+========================
+
+flags[Åland]=1
+a $b[café] "$é"
+
+---
+
+(program
+  (variable_assignment
+    (subscript
+      (variable_name)
+      (word))
+    (word))
+  (command
+    (command_name
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (string
+      (string_content)
+      (string_content))))
+
+========================
+Arithmetic operands of numeric tests
+========================
+
+[[ $a -eq ((b+4)) && c -gt (( d )) ]]
+[[ $a = ((b|c)) ]]
+
+---
+
+(program
+  (test_command
+    (binary_expression
+      (binary_expression
+        (variable_ref
+          (simple_variable_name))
+        (test_operator)
+        (arithmetic_expansion
+          (binary_expression
+            (word)
+            (number))))
+      (binary_expression
+        (word)
+        (test_operator)
+        (arithmetic_expansion
+          (word)))))
+  (test_command
+    (binary_expression
+      (variable_ref
+        (simple_variable_name))
+      (test_operator)
+      (word))))
