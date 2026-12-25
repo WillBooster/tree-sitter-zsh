@@ -1433,8 +1433,17 @@
                 {
                   "type": "ALIAS",
                   "content": {
-                    "type": "SYMBOL",
-                    "name": "_negated_short_condition"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_negated_short_condition"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_negated_assignment"
+                      }
+                    ]
                   },
                   "named": true,
                   "value": "negated_command"
@@ -1680,6 +1689,19 @@
           }
         ]
       }
+    },
+    "_negated_assignment": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "!"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "variable_assignment"
+        }
+      ]
     },
     "elif_clause": {
       "type": "SEQ",

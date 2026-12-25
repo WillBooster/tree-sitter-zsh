@@ -1321,7 +1321,7 @@ repeat $((a-1)) b+=c
       value: (word))))
 
 ========================
-Negated conditions with then and do as arguments
+Negated conditions without a separator
 ========================
 
 if ! a then b; then c; elif ! d then; then e; fi
@@ -1329,6 +1329,8 @@ while ! a do b; do c; done
 until ! a do; do b; done
 if ! (a) then b; fi
 if ! (a) b
+if ! x=1 then b; fi
+while ! x=(a) do b; done
 
 ---
 
@@ -1390,4 +1392,22 @@ if ! (a) b
             (word)))))
     body: (command
       name: (command_name
-        (word)))))
+        (word))))
+  (if_statement
+    condition: (negated_command
+      (variable_assignment
+        name: (variable_name)
+        value: (number)))
+    (command
+      name: (command_name
+        (word))))
+  (while_statement
+    condition: (negated_command
+      (variable_assignment
+        name: (variable_name)
+        value: (array
+          (word))))
+    body: (do_group
+      (command
+        name: (command_name
+          (word))))))

@@ -434,7 +434,12 @@ module.exports = grammar({
         $._terminated_statement,
         seq(
           optional($._terminated_statement),
-          choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command), $.list)
+          choice(
+            $.test_command,
+            $.compound_statement,
+            alias(choice($._negated_short_condition, $._negated_assignment), $.negated_command),
+            $.list
+          )
         )
       ),
 
@@ -482,6 +487,8 @@ module.exports = grammar({
         )
       ),
     _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement, $.subshell))),
+
+    _negated_assignment: ($) => seq('!', $.variable_assignment),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional(';'), optional($._terminated_statement)),
 
