@@ -6050,6 +6050,10 @@
             "named": true
           },
           {
+            "type": "declaration_command",
+            "named": true
+          },
+          {
             "type": "list",
             "named": true
           },
@@ -6062,7 +6066,15 @@
             "named": true
           },
           {
+            "type": "unset_command",
+            "named": true
+          },
+          {
             "type": "variable_assignment",
+            "named": true
+          },
+          {
+            "type": "variable_assignments",
             "named": true
           }
         ]
@@ -8434,6 +8446,10 @@
             "named": true
           },
           {
+            "type": "declaration_command",
+            "named": true
+          },
+          {
             "type": "do_group",
             "named": true
           },
@@ -8450,7 +8466,15 @@
             "named": true
           },
           {
+            "type": "unset_command",
+            "named": true
+          },
+          {
             "type": "variable_assignment",
+            "named": true
+          },
+          {
+            "type": "variable_assignments",
             "named": true
           }
         ]

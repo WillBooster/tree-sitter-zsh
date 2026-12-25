@@ -1063,6 +1063,8 @@ Conditions followed directly by their body
 if (( a )) b c > d
 while ! (( a )) b && c
 if [[ a ]] b[c]=1
+if (( a )) typeset b=c
+if [[ a ]] 2> b; then c; fi
 if ((a)){b;} elif ((c)){d;}
 
 ---
@@ -1100,6 +1102,23 @@ if ((a)){b;} elif ((c)){d;}
   (if_statement
     condition: (test_command
       (word))
+    body: (declaration_command
+      (variable_assignment
+        name: (variable_name)
+        value: (word))))
+  (if_statement
+    condition: (redirected_statement
+      body: (test_command
+        (word))
+      redirect: (file_redirect
+        descriptor: (file_descriptor)
+        destination: (word)))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (test_command
+      (word))
     body: (compound_statement
       (command
         name: (command_name
@@ -1110,3 +1129,47 @@ if ((a)){b;} elif ((c)){d;}
         (command
           name: (command_name
             (word)))))))
+
+========================
+Assignments and commands with redirects
+========================
+
+a=b 2> c
+d=e f=g > h
+a=b > c d
+2> f a
+
+---
+
+(program
+  (redirected_statement
+    body: (variable_assignment
+      name: (variable_name)
+      value: (word))
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word)))
+  (redirected_statement
+    body: (variable_assignments
+      (variable_assignment
+        name: (variable_name)
+        value: (word))
+      (variable_assignment
+        name: (variable_name)
+        value: (word)))
+    redirect: (file_redirect
+      destination: (word)))
+  (command
+    (variable_assignment
+      name: (variable_name)
+      value: (word))
+    redirect: (file_redirect
+      destination: (word))
+    name: (command_name
+      (word)))
+  (command
+    redirect: (file_redirect
+      descriptor: (file_descriptor)
+      destination: (word))
+    name: (command_name
+      (word))))
