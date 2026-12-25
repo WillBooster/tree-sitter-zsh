@@ -976,7 +976,7 @@ time a | b && c
 Regular expressions that end in a dollar sign after an expansion
 ========================
 
-[[ ! $a =~ ^${b}$ && $c =~ $(d)$ ]]
+[[ ! $a =~ ${b}$ && $c =~ $(d)$ ]]
 
 ---
 
@@ -987,7 +987,10 @@ Regular expressions that end in a dollar sign after an expansion
         (binary_expression
           left: (variable_ref
             (simple_variable_name))
-          right: (regex)))
+          right: (concatenation
+            (expansion
+              name: (simple_variable_name))
+            (regex))))
       right: (binary_expression
         left: (variable_ref
           (simple_variable_name))
