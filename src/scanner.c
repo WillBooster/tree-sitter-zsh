@@ -1549,6 +1549,25 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         !arith_no_concat) {
         context_type_t ctx = get_current_context(scanner);
 
+        // ${x##$y *}: a blank is part of a pattern, not the end of a word. After
+        // an error the context can be stale; only a pattern can end with '}'.
+        if ((lexer->lookahead == ' ' || lexer->lookahead == '\t') &&
+            in_pattern_context(scanner) && valid_symbols[CLOSING_BRACE] &&
+            !valid_symbols[NEWLINE]) {
+            while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+                skip(lexer);
+            }
+            lexer->mark_end(lexer);
+            skipped_blank_before = true;
+            scan_started_on_blank = true;
+            if (valid_symbols[CONCAT] && lexer->lookahead != '}' &&
+                lexer->lookahead != '/' && !lexer->eof(lexer)) {
+                lexer->result_symbol = CONCAT;
+                return true;
+            }
+            goto after_concat;
+        }
+
         // After $x a ':' is a modifier only if a modifier letter follows
         // (modifiers are lexed with their ':', :h :t2 :s/ ...); otherwise
         // it's a literal ':' joined to the word: $0::$cmd, $a:$b.
