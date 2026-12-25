@@ -15,6 +15,7 @@ fi
 trap 'rmdir "$lock"' EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
+trap 'exit 131' QUIT
 trap 'exit 143' TERM
 
 script/tree-sitter generate
