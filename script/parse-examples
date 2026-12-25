@@ -41,7 +41,7 @@ pin() {
 }
 
 # Each pinned script is available under the MIT license, except _openssl of zsh-completions (BSD-3-Clause), the scripts of
-# zsh (MIT-Modern-Variant, but some other files there are under the GPL), wsfun.zsh of zwsh (GPL-3.0) and ip.zsh of
+# zsh (MIT-Modern-Variant, but some other files there are under the GPL), the scripts of zwsh (GPL-3.0) and ip.zsh of
 # shell-config (Apache-2.0).
 checkout ohmyzsh/ohmyzsh 00c141115932577ef6b619e18e9238bf3ffdb283
 checkout sorin-ionescu/prezto a7c61670c3492358bfe1dd793cb891987bbb4f49
@@ -81,7 +81,8 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Functions/Example/cat \
   Completion/Unix/Command/_openstack
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
-  wsfun.zsh
+  wsfun.zsh \
+  wsedit.zsh
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
   functions/.znap.clean \
   functions/.znap.ignore \
