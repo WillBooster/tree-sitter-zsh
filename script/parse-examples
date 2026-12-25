@@ -75,7 +75,8 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Completion/Unix/Command/_adb \
   Completion/Linux/Command/_ipset \
   Functions/Misc/zrecompile \
-  Functions/Zle/bracketed-paste-magic
+  Functions/Zle/bracketed-paste-magic \
+  Completion/Unix/Type/_canonical_paths
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
   wsfun.zsh
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
@@ -88,7 +89,8 @@ pin gordolio/shell-config 0de84672ac5595ee2279e843afbbe6d290cb39d7 \
   zshconfig/personal.d/functions/ip.zsh
 pin romkatv/zsh-bench 28b1b1bc888159f0a2cf50f9d29381758341aba1 \
   configs/minimal/skel/.zsh/keys.zsh \
-  configs/zsh-launchpad/skel/.zshrc
+  configs/zsh-launchpad/skel/.zshrc \
+  dbg/replay
 pin mnml-theme/prompt adb43c7d669e948e701a40f7322c4eda65b11dcf \
   mnml.zsh
 pin sampersand/sampshell 22832a0de3354979df597ee412a480f39649823b \
@@ -103,6 +105,12 @@ pin zplug/zplug cc6906ea7ea18a5058e8b4862d4086148434ddde \
   base/utils/releases.zsh
 pin spaceship-prompt/spaceship-prompt ef7f71da63075ac5f842babfe11d9d8a5184feb4 \
   sections/uv.zsh
+pin zimfw/zimfw f6a7d2c555639be5bf18c28784a28dda896a58b9 \
+  zimfw.zsh
+pin zimfw/environment d4bceaa3da89cd819843334dba1a5bf7dc137e14 \
+  init.zsh
+pin flwyd/adventofcode bae959d7a81e95f01444d004b3ae44f06dbe87d1 \
+  2025/day4/day4.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
