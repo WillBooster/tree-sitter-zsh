@@ -1431,8 +1431,13 @@
                   "name": "compound_statement"
                 },
                 {
-                  "type": "SYMBOL",
-                  "name": "negated_command"
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_negated_short_condition"
+                  },
+                  "named": true,
+                  "value": "negated_command"
                 },
                 {
                   "type": "SYMBOL",
@@ -1666,6 +1671,10 @@
               {
                 "type": "SYMBOL",
                 "name": "compound_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "subshell"
               }
             ]
           }

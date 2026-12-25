@@ -1319,3 +1319,75 @@ repeat $((a-1)) b+=c
     (variable_assignment
       name: (variable_name)
       value: (word))))
+
+========================
+Negated conditions with then and do as arguments
+========================
+
+if ! a then b; then c; elif ! d then; then e; fi
+while ! a do b; do c; done
+until ! a do; do b; done
+if ! (a) then b; fi
+if ! (a) b
+
+---
+
+(program
+  (if_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word)))
+    (command
+      name: (command_name
+        (word)))
+    (elif_clause
+      (negated_command
+        (command
+          name: (command_name
+            (word))
+          argument: (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word)))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (if_statement
+    condition: (negated_command
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (negated_command
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    body: (command
+      name: (command_name
+        (word)))))

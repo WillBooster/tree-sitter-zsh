@@ -432,7 +432,16 @@ module.exports = grammar({
     _condition: ($) =>
       choice(
         $._terminated_statement,
-        seq(optional($._terminated_statement), choice($.test_command, $.compound_statement, $.negated_command, $.list))
+        seq(
+          optional($._terminated_statement),
+          choice(
+            $.test_command,
+            $.compound_statement,
+            // With any `negated_command` here, `then` would end the arguments of `grep` in `if ! grep then a; then`
+            alias($._negated_short_condition, $.negated_command),
+            $.list
+          )
+        )
       ),
 
     if_statement: ($) =>
@@ -478,7 +487,7 @@ module.exports = grammar({
           )
         )
       ),
-    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement))),
+    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement, $.subshell))),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional(';'), optional($._terminated_statement)),
 
