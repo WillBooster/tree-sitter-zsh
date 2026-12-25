@@ -66,7 +66,8 @@ pin mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6 \
   antidote.zsh
 pin marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174 \
   Completions/_autocomplete__recent_paths \
-  Functions/Init/.autocomplete__async
+  Functions/Init/.autocomplete__async \
+  Functions/Widgets/.autocomplete__history-search__completion-widget
 pin jeffreytse/zsh-vi-mode ae82b815984f31cf40ce3549fa80e49b3a6ba82f \
   packs/switch/switch.plugin.zsh
 pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
@@ -78,11 +79,21 @@ pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
   wsfun.zsh
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
   functions/.znap.clean \
-  functions/.znap.ignore
+  functions/.znap.ignore \
+  functions/.znap.prompt.load
 pin ModinMobileSTS/Sts2MobileLauncher 78802ff16443eaca859206318fe6bc1b1698dcea \
   tools/debug/benchmark-gameplay.sh
 pin gordolio/shell-config 0de84672ac5595ee2279e843afbbe6d290cb39d7 \
   zshconfig/personal.d/functions/ip.zsh
+pin romkatv/zsh-bench 28b1b1bc888159f0a2cf50f9d29381758341aba1 \
+  configs/minimal/skel/.zsh/keys.zsh \
+  configs/zsh-launchpad/skel/.zshrc
+pin mnml-theme/prompt adb43c7d669e948e701a40f7322c4eda65b11dcf \
+  mnml.zsh
+pin sampersand/sampshell 22832a0de3354979df597ee412a480f39649823b \
+  old/utils.zsh
+pin simonward87/dotfiles abc132a7a4f65d067ab5b0077a0287b5555126e9 \
+  config/zsh/zsh.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
