@@ -1319,3 +1319,120 @@ repeat $((a-1)) b+=c
     (variable_assignment
       name: (variable_name)
       value: (word))))
+
+========================
+Negated conditions without a separator
+========================
+
+if ! a then b; then c; elif ! d then; then e; fi
+while ! a do b; do c; done
+until ! a do; do b; done
+if ! (a) then b; fi
+if ! (a) b
+if ! x=1 then b; fi
+while ! x=(a) do b; done
+if ! case x in a) b;; esac then c; fi
+if ! f() { a } then b; fi
+
+---
+
+(program
+  (if_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word)))
+    (command
+      name: (command_name
+        (word)))
+    (elif_clause
+      (negated_command
+        (command
+          name: (command_name
+            (word))
+          argument: (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)
+        argument: (word)))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (negated_command
+      (command
+        name: (command_name
+          (word))
+        argument: (word)))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (if_statement
+    condition: (negated_command
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (negated_command
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    body: (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (negated_command
+      (variable_assignment
+        name: (variable_name)
+        value: (number)))
+    (command
+      name: (command_name
+        (word))))
+  (while_statement
+    condition: (negated_command
+      (variable_assignment
+        name: (variable_name)
+        value: (array
+          (word))))
+    body: (do_group
+      (command
+        name: (command_name
+          (word)))))
+  (if_statement
+    condition: (negated_command
+      (case_statement
+        value: (word)
+        (case_item
+          value: (word)
+          (command
+            name: (command_name
+              (word))))))
+    (command
+      name: (command_name
+        (word))))
+  (if_statement
+    condition: (negated_command
+      (function_definition
+        name: (word)
+        body: (compound_statement
+          (command
+            name: (command_name
+              (word))))))
+    (command
+      name: (command_name
+        (word)))))

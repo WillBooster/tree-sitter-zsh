@@ -432,7 +432,15 @@ module.exports = grammar({
     _condition: ($) =>
       choice(
         $._terminated_statement,
-        seq(optional($._terminated_statement), choice($.test_command, $.compound_statement, $.negated_command, $.list))
+        seq(
+          optional($._terminated_statement),
+          choice(
+            $.test_command,
+            $.compound_statement,
+            alias(choice($._negated_short_condition, $._negated_closed_statement), $.negated_command),
+            $.list
+          )
+        )
       ),
 
     if_statement: ($) =>
@@ -478,7 +486,9 @@ module.exports = grammar({
           )
         )
       ),
-    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement))),
+    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement, $.subshell))),
+
+    _negated_closed_statement: ($) => seq('!', choice($.variable_assignment, $.case_statement, $.function_definition)),
 
     elif_clause: ($) => seq('elif', $._condition, 'then', optional(';'), optional($._terminated_statement)),
 

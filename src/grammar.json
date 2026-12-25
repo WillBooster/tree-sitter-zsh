@@ -1431,8 +1431,22 @@
                   "name": "compound_statement"
                 },
                 {
-                  "type": "SYMBOL",
-                  "name": "negated_command"
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_negated_short_condition"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_negated_closed_statement"
+                      }
+                    ]
+                  },
+                  "named": true,
+                  "value": "negated_command"
                 },
                 {
                   "type": "SYMBOL",
@@ -1666,11 +1680,41 @@
               {
                 "type": "SYMBOL",
                 "name": "compound_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "subshell"
               }
             ]
           }
         ]
       }
+    },
+    "_negated_closed_statement": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "!"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "variable_assignment"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "case_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "function_definition"
+            }
+          ]
+        }
+      ]
     },
     "elif_clause": {
       "type": "SEQ",

@@ -119,6 +119,8 @@ pin pchampio/dotfiles ef27a2469e94b03b105a5f12808d773e0eb4a4d6 \
   zsh/functions.zsh
 pin wookayin/dotfiles 3ed2a7185bd836e54a687fd57ae39599b3d6aac3 \
   zsh/zsh.d/alias.zsh
+pin urfave/gimme 5a8cac9b18448ea97ffcbbef989cdfdc2f3efa3e \
+  gimme
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
