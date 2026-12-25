@@ -905,6 +905,7 @@ time { a }
 time a > b
 time () { a }
 time for i in a; do b; done
+time a | b && c
 ! if a; then b; fi
 ! export a=1
 
@@ -924,13 +925,13 @@ time for i in a; do b; done
       (command
         name: (command_name
           (word)))))
-  (redirected_statement
-    body: (timed_command
-      (command
+  (timed_command
+    (redirected_statement
+      body: (command
         name: (command_name
-          (word))))
-    redirect: (file_redirect
-      destination: (word)))
+          (word)))
+      redirect: (file_redirect
+        destination: (word))))
   (timed_command
     (function_definition
       body: (compound_statement
@@ -945,6 +946,18 @@ time for i in a; do b; done
         (command
           name: (command_name
             (word))))))
+  (list
+    (timed_command
+      (pipeline
+        (command
+          name: (command_name
+            (word)))
+        (command
+          name: (command_name
+            (word)))))
+    (command
+      name: (command_name
+        (word))))
   (negated_command
     (if_statement
       condition: (command

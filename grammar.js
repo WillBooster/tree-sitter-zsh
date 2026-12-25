@@ -631,23 +631,24 @@ module.exports = grammar({
 
     list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
 
-    negated_command: ($) => seq('!', $._prefixed_command),
-
-    timed_command: ($) => prec.right(seq('time', optional($._prefixed_command))),
-
-    _prefixed_command: ($) =>
-      choice(
-        prec(2, $.command),
-        prec(1, $.variable_assignment),
-        $.test_command,
-        $.subshell,
-        $.compound_statement,
-        $.declaration_command,
-        $.unset_command,
-        $.function_definition,
-        $.if_statement,
-        $._control_statement
+    negated_command: ($) =>
+      seq(
+        '!',
+        choice(
+          prec(2, $.command),
+          prec(1, $.variable_assignment),
+          $.test_command,
+          $.subshell,
+          $.compound_statement,
+          $.declaration_command,
+          $.unset_command,
+          $.function_definition,
+          $.if_statement,
+          $._control_statement
+        )
       ),
+
+    timed_command: ($) => prec.right(-1, seq('time', optional(choice($._statement_not_pipeline, $.pipeline)))),
 
     test_command: ($) =>
       prec(

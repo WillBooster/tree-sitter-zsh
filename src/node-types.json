@@ -7934,6 +7934,18 @@
           "named": true
         },
         {
+          "type": "negated_command",
+          "named": true
+        },
+        {
+          "type": "pipeline",
+          "named": true
+        },
+        {
+          "type": "redirected_statement",
+          "named": true
+        },
+        {
           "type": "repeat_statement",
           "named": true
         },
@@ -7954,11 +7966,19 @@
           "named": true
         },
         {
+          "type": "timed_command",
+          "named": true
+        },
+        {
           "type": "unset_command",
           "named": true
         },
         {
           "type": "variable_assignment",
+          "named": true
+        },
+        {
+          "type": "variable_assignments",
           "named": true
         },
         {
