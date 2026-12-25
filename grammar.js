@@ -529,7 +529,7 @@ module.exports = grammar({
 
     _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
 
-    // Only `()` allows a body without braces: the words after `function a` are further names
+    // A command can be the body only after `()`: words that follow `function a` directly are further names
     _parenthesized_function_rest: ($) =>
       prec.right(
         4,
