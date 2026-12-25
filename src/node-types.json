@@ -5463,6 +5463,10 @@
             "named": true
           },
           {
+            "type": "declaration_command",
+            "named": true
+          },
+          {
             "type": "for_statement",
             "named": true
           },
@@ -5492,6 +5496,18 @@
           },
           {
             "type": "test_command",
+            "named": true
+          },
+          {
+            "type": "unset_command",
+            "named": true
+          },
+          {
+            "type": "variable_assignment",
+            "named": true
+          },
+          {
+            "type": "variable_assignments",
             "named": true
           },
           {

@@ -533,7 +533,18 @@ module.exports = grammar({
                 )
               ),
               alias(sym('_function_parens'), '()'),
-              field('body', choice($._function_body, $._control_statement, $.command)),
+              field(
+                'body',
+                choice(
+                  $._function_body,
+                  $._control_statement,
+                  $.command,
+                  $.variable_assignment,
+                  $.variable_assignments,
+                  $.declaration_command,
+                  $.unset_command
+                )
+              ),
               field('redirect', optional($._redirect))
             )
           )

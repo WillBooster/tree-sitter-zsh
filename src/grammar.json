@@ -1977,6 +1977,22 @@
                       {
                         "type": "SYMBOL",
                         "name": "command"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "variable_assignment"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "variable_assignments"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "declaration_command"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "unset_command"
                       }
                     ]
                   }

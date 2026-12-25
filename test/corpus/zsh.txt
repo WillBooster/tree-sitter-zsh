@@ -827,6 +827,7 @@ Functions named by an expansion and bodies without braces
 ${0}() { a; }
 expand-word() zle a || zle b
 each() for i in a; do b; done
+set() RPS1= && c
 
 ---
 
@@ -857,4 +858,12 @@ each() for i in a; do b; done
       body: (do_group
         (command
           name: (command_name
-            (word)))))))
+            (word))))))
+  (list
+    (function_definition
+      name: (word)
+      body: (variable_assignment
+        name: (variable_name)))
+    (command
+      name: (command_name
+        (word)))))
