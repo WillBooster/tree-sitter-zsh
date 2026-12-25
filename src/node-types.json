@@ -5479,6 +5479,10 @@
             "named": true
           },
           {
+            "type": "redirected_statement",
+            "named": true
+          },
+          {
             "type": "repeat_statement",
             "named": true
           },

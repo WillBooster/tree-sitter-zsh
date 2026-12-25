@@ -90,6 +90,7 @@ module.exports = grammar({
     [$._condition],
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
+    [$._short_function_body, $.command],
     [$.redirected_statement, $.command],
     [$._expression, $._regex_match_literal],
     [$._regex_match_literal, $._expansion_or_variable],
@@ -316,20 +317,7 @@ module.exports = grammar({
         prec.right(
           -1,
           choice(
-            seq(
-              field('body', $._statement),
-              field(
-                'redirect',
-                repeat1(
-                  choice(
-                    $.file_redirect,
-                    alias($._named_fd_redirect, $.file_redirect),
-                    $.heredoc_redirect,
-                    $.herestring_redirect
-                  )
-                )
-              )
-            ),
+            seq(field('body', $._statement), field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))),
             seq(field('body', choice($.if_statement, $.while_statement)), $.herestring_redirect),
             field('redirect', repeat1($._redirect))
           )
@@ -533,25 +521,39 @@ module.exports = grammar({
                 )
               ),
               alias(sym('_function_parens'), '()'),
-              field(
-                'body',
-                choice(
-                  $._function_body,
-                  $._control_statement,
-                  $.command,
-                  $.variable_assignment,
-                  $.variable_assignments,
-                  $.declaration_command,
-                  $.unset_command
+              choice(
+                seq(field('body', $._function_body), field('redirect', optional($._redirect))),
+                field(
+                  'body',
+                  choice($._short_function_body, alias($._redirected_function_body, $.redirected_statement))
                 )
-              ),
-              field('redirect', optional($._redirect))
+              )
             )
           )
         )
       ),
 
     _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
+
+    _short_function_body: ($) =>
+      choice(
+        $._control_statement,
+        $.command,
+        $.variable_assignment,
+        $.variable_assignments,
+        $.declaration_command,
+        $.unset_command
+      ),
+
+    // Recursion instead of `repeat1`, whose steps would lose the precedence over the end of the function
+    _redirected_function_body: ($) =>
+      prec.left(
+        5,
+        seq(
+          choice(field('body', $._short_function_body), $._redirected_function_body),
+          field('redirect', choice($._redirect, $.heredoc_redirect))
+        )
+      ),
 
     _control_statement: ($) =>
       choice(

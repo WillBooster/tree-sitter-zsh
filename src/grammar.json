@@ -569,24 +569,11 @@
                       "members": [
                         {
                           "type": "SYMBOL",
-                          "name": "file_redirect"
-                        },
-                        {
-                          "type": "ALIAS",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "_named_fd_redirect"
-                          },
-                          "named": true,
-                          "value": "file_redirect"
+                          "name": "_redirect"
                         },
                         {
                           "type": "SYMBOL",
                           "name": "heredoc_redirect"
-                        },
-                        {
-                          "type": "SYMBOL",
-                          "name": "herestring_redirect"
                         }
                       ]
                     }
@@ -1961,57 +1948,60 @@
                   "value": "()"
                 },
                 {
-                  "type": "FIELD",
-                  "name": "body",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "_function_body"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "_control_statement"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "command"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "variable_assignment"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "variable_assignments"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "declaration_command"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "unset_command"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "FIELD",
+                          "name": "body",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_function_body"
+                          }
+                        },
+                        {
+                          "type": "FIELD",
+                          "name": "redirect",
+                          "content": {
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_redirect"
+                              },
+                              {
+                                "type": "BLANK"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "body",
+                      "content": {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "_short_function_body"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_redirected_function_body"
+                            },
+                            "named": true,
+                            "value": "redirected_statement"
+                          }
+                        ]
                       }
-                    ]
-                  }
-                },
-                {
-                  "type": "FIELD",
-                  "name": "redirect",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "_redirect"
-                      },
-                      {
-                        "type": "BLANK"
-                      }
-                    ]
-                  }
+                    }
+                  ]
                 }
               ]
             }
@@ -2039,6 +2029,78 @@
           "name": "if_statement"
         }
       ]
+    },
+    "_short_function_body": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_control_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "command"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "variable_assignment"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "variable_assignments"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "declaration_command"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "unset_command"
+        }
+      ]
+    },
+    "_redirected_function_body": {
+      "type": "PREC_LEFT",
+      "value": 5,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "body",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_short_function_body"
+                }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_redirected_function_body"
+              }
+            ]
+          },
+          {
+            "type": "FIELD",
+            "name": "redirect",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_redirect"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "heredoc_redirect"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     "_control_statement": {
       "type": "CHOICE",
@@ -12292,6 +12354,10 @@
     [
       "command",
       "variable_assignments"
+    ],
+    [
+      "_short_function_body",
+      "command"
     ],
     [
       "redirected_statement",
