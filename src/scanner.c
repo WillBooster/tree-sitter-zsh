@@ -1234,6 +1234,29 @@ static void end_operand(Scanner *scanner, Context context) {
     }
 }
 
+// With the lexer at a single quote of a pattern in "${...}". Such a pattern
+// ends at the first `}` or `/`, so a quote without a partner before it is text,
+// as in
+// "${x//'/a}". Returns false for a quoted string.
+static bool scan_unpaired_quote(Scanner *scanner, TSLexer *lexer,
+                                Context context) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+    bool is_plain = true;
+    for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
+        if (ends_operand(scanner, lexer, context)) {
+            if (is_plain)
+                lexer->mark_end(lexer);
+            return true;
+        }
+        if (lexer->lookahead == '\'')
+            return false;
+        is_plain &= !is_one_of(lexer->lookahead, "$`\"\\");
+        advance(lexer);
+    }
+    return false;
+}
+
 // A run of literal text in an operand. Brackets that are open where the token
 // ends, at an expansion or a quote, are kept in the context stack.
 static bool scan_text(Scanner *scanner, TSLexer *lexer, bool consumed) {
@@ -1249,9 +1272,14 @@ static bool scan_text(Scanner *scanner, TSLexer *lexer, bool consumed) {
         lexer->mark_end(lexer);
         int32_t c = lexer->lookahead;
         Context top = current(scanner);
-        if (lexer->eof(lexer) || c == '"' || c == '`' ||
-            (c == '\'' && !literal_quote)) {
+        if (lexer->eof(lexer) || c == '"' || c == '`')
             return consumed;
+        if (c == '\'' && !literal_quote) {
+            bool can_be_unpaired = context == CTX_PATTERN ||
+                                   context == CTX_SUBSTITUTE ||
+                                   context == CTX_MODIFIER_SEARCH;
+            return consumed || (can_be_unpaired && in_double_quotes(scanner) &&
+                                scan_unpaired_quote(scanner, lexer, context));
         }
         if (is_group(top)) {
             if (c == '\n' && context >= CTX_TEST_PATTERN)

@@ -1882,3 +1882,47 @@ a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[
         (variable_ref
           (simple_variable_name))
         (number)))))
+
+========================
+Single quotes in patterns inside double quotes
+========================
+
+a "${b//'/'\''}" "${b//'$c'/d}" "${b%%'*}" "${b#'}'}"
+e
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (substitute_operator)
+          (word)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (substitute_operator)
+          (raw_string)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (pattern_operator)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (pattern_operator)
+          (word)))
+      (string_content)))
+  (command
+    (command_name
+      (word))))
