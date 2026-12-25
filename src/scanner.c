@@ -936,16 +936,14 @@ typedef enum {
     UNCLOSED_SUBSCRIPT
 } Subscript;
 
-// Skips an expansion, a string, a nested subscript or a group.
+// Skips a string, a nested subscript, a group or an expansion, whose `$` is
+// already read.
 static bool skip_subscript_part(TSLexer *lexer, uint32_t *length) {
     int32_t c = lexer->lookahead;
     if (c == '"')
         return skip_quoted(lexer, length);
     if (c == '[')
         return skip_group(lexer, '[', ']');
-    if (c == '$')
-        advance(lexer);
-    c = lexer->lookahead;
     if (c == '{' || c == '(')
         return skip_group(lexer, c, c == '{' ? '}' : ')');
     while (is_one_of(lexer->lookahead, "#+=~^"))
@@ -972,15 +970,17 @@ static Subscript read_subscript(TSLexer *lexer) {
     bool after_blank = false;
     bool is_ternary = false;
     // Joined names and options are keys, as in `zle-line-init`, `fg-$color`,
-    // `$user/$name` and `-x`, unless a comma makes them a range, as in `-n,-1`.
+    // `$user/$name`, `$keymap+$widget` and `-x`. A comma or a length makes them
+    // arithmetic, as in `-n,-1` and `end-$#prefix`.
     bool is_key = false;
-    bool is_range = false;
+    bool is_arithmetic = false;
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer) || c == '\n')
             return UNCLOSED_SUBSCRIPT;
         if (c == ']') {
-            return (last == OPERATOR && first != ']') || (is_key && !is_range)
+            return (last == OPERATOR && first != ']') ||
+                           (is_key && !is_arithmetic)
                        ? TEXT_SUBSCRIPT
                        : ARITHMETIC_SUBSCRIPT;
         }
@@ -1010,35 +1010,31 @@ static Subscript read_subscript(TSLexer *lexer) {
                 }
                 continue;
             }
+            if (c == '$') {
+                advance(lexer);
+                is_arithmetic |= lexer->lookahead == '#';
+            }
             if (!skip_subscript_part(lexer, &length))
                 return UNCLOSED_SUBSCRIPT;
             last = EXPANSION;
             continue;
         }
-        if (!is_one_of(c, last == OPERATOR ? "+-!~" : "+-*/%<>=!&|?:^,") ||
+        if (!is_one_of(c, last == OPERATOR ? "+-~" : "+-*/%<>=!&|?:^,") ||
             (c == ':' && !is_ternary)) {
             return TEXT_SUBSCRIPT;
         }
         is_ternary |= c == '?';
         advance(lexer);
-        is_range |= c == ',';
+        is_arithmetic |= c == ',';
         if (last == OPERATOR) {
             is_key |= length == 0 && is_one_of(c, "+-") && starts_name(lexer);
         } else if (c == '*' && lexer->lookahead == '_') {
             return TEXT_SUBSCRIPT; // `keycap_*_unqualified`
-        } else if (is_one_of(c, "-/") && !is_blank_before && last != NUMBER) {
-            is_key |= starts_name(lexer);
-            if (lexer->lookahead == '$' && (c == '/' || last == NAME)) {
-                advance(lexer);
-                last = OPERATOR;
-                if (lexer->lookahead == '#') // `end-$#prefix`
-                    continue;
-                is_key = true;
-                if (!skip_subscript_part(lexer, &length))
-                    return UNCLOSED_SUBSCRIPT;
-                last = EXPANSION;
-                continue;
-            }
+        } else if (!is_blank_before && last != NUMBER) {
+            is_key |= is_one_of(c, "-/") && starts_name(lexer);
+            is_key |= lexer->lookahead == '$' &&
+                      (c == '/' || (c == '-' && last == NAME) ||
+                       (c == '+' && last == EXPANSION));
         }
         if (is_one_of(c, "+-*&|<>=") && lexer->lookahead == c) {
             advance(lexer);
