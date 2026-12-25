@@ -1268,3 +1268,36 @@ a=${b##$c *} d=${e/"$f" g/$h i}
           replacement: (variable_ref
             (simple_variable_name))
           replacement: (regex))))))
+
+========================
+Semicolons right after do, then and else
+========================
+
+while a; do ; done
+if [[ a ]]; then; b; elif c; then ; d; else; e; fi
+
+---
+
+(program
+  (while_statement
+    condition: (command
+      name: (command_name
+        (word)))
+    body: (do_group))
+  (if_statement
+    condition: (test_command
+      (word))
+    (command
+      name: (command_name
+        (word)))
+    (elif_clause
+      (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word))))
+    (else_clause
+      (command
+        name: (command_name
+          (word))))))

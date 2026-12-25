@@ -77,7 +77,9 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Functions/Misc/zrecompile \
   Functions/Zle/bracketed-paste-magic \
   Completion/Unix/Type/_canonical_paths \
-  Completion/Unix/Command/_zfs
+  Completion/Unix/Command/_zfs \
+  Functions/Example/cat \
+  Completion/Unix/Command/_openstack
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
   wsfun.zsh
 pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
@@ -114,6 +116,8 @@ pin flwyd/adventofcode bae959d7a81e95f01444d004b3ae44f06dbe87d1 \
   2025/day4/day4.zsh
 pin pchampio/dotfiles ef27a2469e94b03b105a5f12808d773e0eb4a4d6 \
   zsh/functions.zsh
+pin wookayin/dotfiles 3ed2a7185bd836e54a687fd57ae39599b3d6aac3 \
+  zsh/zsh.d/alias.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
