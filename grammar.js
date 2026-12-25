@@ -434,13 +434,7 @@ module.exports = grammar({
         $._terminated_statement,
         seq(
           optional($._terminated_statement),
-          choice(
-            $.test_command,
-            $.compound_statement,
-            // With any `negated_command` here, `then` would end the arguments of `grep` in `if ! grep then a; then`
-            alias($._negated_short_condition, $.negated_command),
-            $.list
-          )
+          choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command), $.list)
         )
       ),
 
