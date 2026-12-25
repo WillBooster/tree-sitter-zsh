@@ -1106,6 +1106,7 @@ Conditions followed directly by their body
 
 if (( a )) b c > d
 while ! (( a )) b && c
+while (( a )) || (b) { c; }
 if [[ a ]] b[c]=1
 if (( a )) typeset b=c
 if (( a )) (( b++ ))
@@ -1134,6 +1135,18 @@ if ((a)){b;} elif ((c)){d;}
       (command
         name: (command_name
           (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (while_statement
+    condition: (list
+      (test_command
+        (word))
+      (subshell
+        (command
+          name: (command_name
+            (word)))))
+    body: (compound_statement
       (command
         name: (command_name
           (word)))))

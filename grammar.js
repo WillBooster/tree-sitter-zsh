@@ -87,6 +87,7 @@ module.exports = grammar({
   name: 'zsh',
 
   conflicts: ($) => [
+    [$._condition],
     [$._expression, $.command_name],
     [$.command, $.variable_assignments],
     [$._short_function_body, $.command],
@@ -402,7 +403,7 @@ module.exports = grammar({
       seq(
         choice('while', 'until'),
         choice(
-          seq(field('condition', $._condition), field('body', $.do_group)),
+          seq(field('condition', $._condition), field('body', choice($.do_group, $.compound_statement))),
           seq(field('condition', $._short_condition), field('body', $._short_body))
         )
       ),

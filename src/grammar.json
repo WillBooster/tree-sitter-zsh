@@ -1191,8 +1191,17 @@
                   "type": "FIELD",
                   "name": "body",
                   "content": {
-                    "type": "SYMBOL",
-                    "name": "do_group"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "do_group"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "compound_statement"
+                      }
+                    ]
                   }
                 }
               ]
@@ -12663,6 +12672,9 @@
     }
   ],
   "conflicts": [
+    [
+      "_condition"
+    ],
     [
       "_expression",
       "command_name"
