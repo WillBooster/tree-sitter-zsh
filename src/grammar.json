@@ -1578,6 +1578,26 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "test_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "negated_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_control_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "if_statement"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "subshell"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "list"
               },
               {

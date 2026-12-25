@@ -6042,6 +6042,14 @@
         "required": false,
         "types": [
           {
+            "type": "c_style_for_statement",
+            "named": true
+          },
+          {
+            "type": "case_statement",
+            "named": true
+          },
+          {
             "type": "command",
             "named": true
           },
@@ -6054,7 +6062,23 @@
             "named": true
           },
           {
+            "type": "for_statement",
+            "named": true
+          },
+          {
+            "type": "foreach_statement",
+            "named": true
+          },
+          {
+            "type": "if_statement",
+            "named": true
+          },
+          {
             "type": "list",
+            "named": true
+          },
+          {
+            "type": "negated_command",
             "named": true
           },
           {
@@ -6063,6 +6087,26 @@
           },
           {
             "type": "redirected_statement",
+            "named": true
+          },
+          {
+            "type": "repeat_statement",
+            "named": true
+          },
+          {
+            "type": "select_statement",
+            "named": true
+          },
+          {
+            "type": "subshell",
+            "named": true
+          },
+          {
+            "type": "terse_for_statement",
+            "named": true
+          },
+          {
+            "type": "test_command",
             "named": true
           },
           {
@@ -6075,6 +6119,10 @@
           },
           {
             "type": "variable_assignments",
+            "named": true
+          },
+          {
+            "type": "while_statement",
             "named": true
           }
         ]
@@ -8438,6 +8486,14 @@
         "required": true,
         "types": [
           {
+            "type": "c_style_for_statement",
+            "named": true
+          },
+          {
+            "type": "case_statement",
+            "named": true
+          },
+          {
             "type": "command",
             "named": true
           },
@@ -8454,7 +8510,23 @@
             "named": true
           },
           {
+            "type": "for_statement",
+            "named": true
+          },
+          {
+            "type": "foreach_statement",
+            "named": true
+          },
+          {
+            "type": "if_statement",
+            "named": true
+          },
+          {
             "type": "list",
+            "named": true
+          },
+          {
+            "type": "negated_command",
             "named": true
           },
           {
@@ -8463,6 +8535,26 @@
           },
           {
             "type": "redirected_statement",
+            "named": true
+          },
+          {
+            "type": "repeat_statement",
+            "named": true
+          },
+          {
+            "type": "select_statement",
+            "named": true
+          },
+          {
+            "type": "subshell",
+            "named": true
+          },
+          {
+            "type": "terse_for_statement",
+            "named": true
+          },
+          {
+            "type": "test_command",
             "named": true
           },
           {
@@ -8475,6 +8567,10 @@
           },
           {
             "type": "variable_assignments",
+            "named": true
+          },
+          {
+            "type": "while_statement",
             "named": true
           }
         ]

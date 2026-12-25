@@ -449,8 +449,8 @@ module.exports = grammar({
     _short_condition: ($) =>
       // A redirect belongs to the condition: `if [[ a ]] 2> b; then c; fi`
       prec(-2, choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command))),
-    // `{ ... }` ends the statement, while a command without braces takes the
-    // operators after it: `if (( a )) { b } && c` but `if (( a )) (b && c)`.
+    // `{ ... }` ends the statement, while a command without braces takes the operators after it: `&& c` belongs to the
+    // loop in `while (( a )) { b } && c` but to the body in `while (( a )) b && c`.
     _short_body: ($) =>
       choice(
         prec(1, $.compound_statement),
@@ -463,6 +463,11 @@ module.exports = grammar({
             $.variable_assignments,
             $.declaration_command,
             $.unset_command,
+            $.test_command,
+            $.negated_command,
+            $._control_statement,
+            $.if_statement,
+            $.subshell,
             $.list,
             $.pipeline
           )
