@@ -1,9 +1,1 @@
-ohmyzsh/plugins/bazel/_bazel
-ohmyzsh/plugins/gradle/_gradle
-ohmyzsh/plugins/xcode/xcode.plugin.zsh
 ohmyzsh/themes/gallois.zsh-theme
-powerlevel10k/gitstatus/gitstatus.plugin.zsh
-powerlevel10k/internal/p10k.zsh
-powerlevel10k/internal/wizard.zsh
-prompt/mnml.zsh
-zimfw/zimfw.zsh

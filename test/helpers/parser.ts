@@ -3,16 +3,14 @@ import path from 'node:path';
 
 import { Language, Parser, type Tree } from '@willbooster/web-tree-sitter';
 
-import { generationInputMtime } from './generationInputs.js';
-
 const root = path.join(import.meta.dirname, '../..');
 const wasmPath = path.join(root, 'tree-sitter-zsh.wasm');
 
 export function isWasmStale(): boolean {
-  const sources = ['grammar.js', 'src/parser.c', 'src/scanner.c', 'src/tree_sitter/parser.h'].map(
+  const sources = ['grammar.js', 'tree-sitter.json', 'src/parser.c', 'src/scanner.c', 'src/tree_sitter/parser.h'].map(
     (name) => fs.statSync(path.join(root, name)).mtimeMs
   );
-  return Math.max(generationInputMtime(root), ...sources) > fs.statSync(wasmPath).mtimeMs;
+  return Math.max(...sources) > fs.statSync(wasmPath).mtimeMs;
 }
 
 await Parser.init();

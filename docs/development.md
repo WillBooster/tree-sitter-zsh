@@ -5,8 +5,8 @@ The script downloads the matching release binary or builds it with Cargo.
 
 ## Regenerate the parser
 
-After editing `grammar.js`, `tree-sitter.json`, `src/scanner.c` or a corpus case, run `bun run build/ci`.
-Commit the generated files under `src/`. The build uses the corpus to profile the parse table.
+After editing `grammar.js`, `tree-sitter.json` or `src/scanner.c`, run `bun run build/ci`.
+Commit the generated files under `src/`.
 The scanner token order must match the grammar's `externals` list.
 
 ## Check the grammar

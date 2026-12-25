@@ -24,6 +24,11 @@ test.each([
     (words: number) => `"\${a$}\${n{+\n-t<<$(${']'.repeat(words)}-"`,
     true,
   ],
+  ['unfinished subscripts', (words: number) => 'a['.repeat(words), true],
+  ['operators in an unfinished subscript', (words: number) => `"\${n[f ${'^&<<{'.repeat(words / 4)}`, true],
+  ['empty blocks without separators', (words: number) => '{}'.repeat(words), true],
+  ['unmatched double parentheses in a function', (words: number) => `a() {\n${'))'.repeat(words)}`, true],
+  ['unfinished conditions in a case statement', (words: number) => `case x in ${'[[ ( '.repeat(words)}`, true],
 ])('parses large %s inputs with proportional growth', { timeout: 60_000 }, (_, script, incomplete = false) => {
   const small = script(4000);
   const large = script(40_000);
