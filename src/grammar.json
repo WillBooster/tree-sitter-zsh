@@ -1441,7 +1441,7 @@
                       },
                       {
                         "type": "SYMBOL",
-                        "name": "_negated_assignment"
+                        "name": "_negated_closed_statement"
                       }
                     ]
                   },
@@ -1690,7 +1690,7 @@
         ]
       }
     },
-    "_negated_assignment": {
+    "_negated_closed_statement": {
       "type": "SEQ",
       "members": [
         {
@@ -1698,8 +1698,21 @@
           "value": "!"
         },
         {
-          "type": "SYMBOL",
-          "name": "variable_assignment"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "variable_assignment"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "case_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "function_definition"
+            }
+          ]
         }
       ]
     },
