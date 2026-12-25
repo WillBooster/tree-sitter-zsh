@@ -968,28 +968,21 @@ static Subscript read_subscript(TSLexer *lexer) {
         advance(lexer);
         return lexer->lookahead == ']' ? ARITHMETIC_SUBSCRIPT : TEXT_SUBSCRIPT;
     }
-    if (is_one_of(first, "+-")) {
-        // Real scripts use `-x`, `+x` and `--name` as keys, but `-1` and `++i`
-        // as numbers.
-        advance(lexer);
-        bool is_doubled = first == '-' && lexer->lookahead == '-';
-        if (is_doubled)
-            advance(lexer);
-        if (starts_name(lexer) || (is_doubled && lexer->lookahead == '$'))
-            return TEXT_SUBSCRIPT;
-        if (first == '+' && lexer->lookahead == '+')
-            advance(lexer);
-    }
     enum { OPERATOR, NUMBER, NAME, EXPANSION } last = OPERATOR;
     bool after_blank = false;
     bool is_ternary = false;
+    // Joined names and options are keys, as in `zle-line-init`, `fg-$color`,
+    // `$user/$name` and `-x`, unless a comma makes them a range, as in `-n,-1`.
+    bool is_key = false;
+    bool is_range = false;
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer) || c == '\n')
             return UNCLOSED_SUBSCRIPT;
         if (c == ']') {
-            return last == OPERATOR && first != ']' ? TEXT_SUBSCRIPT
-                                                    : ARITHMETIC_SUBSCRIPT;
+            return (last == OPERATOR && first != ']') || (is_key && !is_range)
+                       ? TEXT_SUBSCRIPT
+                       : ARITHMETIC_SUBSCRIPT;
         }
         bool is_blank_before = after_blank;
         after_blank = is_blank(c);
@@ -1028,22 +1021,31 @@ static Subscript read_subscript(TSLexer *lexer) {
         }
         is_ternary |= c == '?';
         advance(lexer);
-        // `zle-line-init`, `fg-$color` and `$user/$name` are keys, but `i-1`,
-        // `1-correct` and `end-$#prefix` are arithmetic.
-        if (c == '*' && lexer->lookahead == '_')
+        is_range |= c == ',';
+        if (last == OPERATOR) {
+            is_key |= length == 0 && is_one_of(c, "+-") && starts_name(lexer);
+        } else if (c == '*' && lexer->lookahead == '_') {
             return TEXT_SUBSCRIPT; // `keycap_*_unqualified`
-        if (is_one_of(c, "-/") && !is_blank_before &&
-            (last == NAME || last == EXPANSION)) {
-            if (starts_name(lexer))
-                return TEXT_SUBSCRIPT;
+        } else if (is_one_of(c, "-/") && !is_blank_before && last != NUMBER) {
+            is_key |= starts_name(lexer);
             if (lexer->lookahead == '$' && (c == '/' || last == NAME)) {
                 advance(lexer);
-                if (lexer->lookahead != '#')
-                    return TEXT_SUBSCRIPT;
+                last = OPERATOR;
+                if (lexer->lookahead == '#') // `end-$#prefix`
+                    continue;
+                is_key = true;
+                if (!skip_subscript_part(lexer, &length))
+                    return UNCLOSED_SUBSCRIPT;
+                last = EXPANSION;
+                continue;
             }
         }
         if (is_one_of(c, "+-*&|<>=") && lexer->lookahead == c) {
             advance(lexer);
+            if (last == OPERATOR && c == '-' &&
+                (starts_name(lexer) || lexer->lookahead == '$')) {
+                return TEXT_SUBSCRIPT; // `--name`
+            }
             // `i++` is an operand, but `a--b` is not arithmetic.
             if (last != OPERATOR && is_one_of(c, "+-")) {
                 if (is_name_character(lexer->lookahead) ||
@@ -1890,8 +1892,6 @@ bool tree_sitter_zsh_external_scanner_scan(void *payload, TSLexer *lexer,
            scan(scanner, lexer, valid_symbols);
 }
 
-// The state: the count of contexts, the contexts, and for each here-document
-// its flags, the length of its delimiter in two bytes, and the delimiter.
 unsigned tree_sitter_zsh_external_scanner_serialize(void *payload,
                                                     char *buffer) {
     Scanner *scanner = payload;
