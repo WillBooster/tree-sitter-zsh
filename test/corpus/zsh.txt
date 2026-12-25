@@ -895,3 +895,79 @@ once() $0() b
       body: (command
         name: (command_name
           (word))))))
+
+========================
+Timed subshells, blocks and commands
+========================
+
+time (a; b)
+time { a }
+time a > b
+time () { a }
+time for i in a; do b; done
+time a | b && c
+! if a; then b; fi
+! export a=1
+
+---
+
+(program
+  (timed_command
+    (subshell
+      (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (timed_command
+    (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (timed_command
+    (redirected_statement
+      body: (command
+        name: (command_name
+          (word)))
+      redirect: (file_redirect
+        destination: (word))))
+  (timed_command
+    (function_definition
+      body: (compound_statement
+        (command
+          name: (command_name
+            (word))))))
+  (timed_command
+    (for_statement
+      variable: (simple_variable_name)
+      value: (word)
+      body: (do_group
+        (command
+          name: (command_name
+            (word))))))
+  (list
+    (timed_command
+      (pipeline
+        (command
+          name: (command_name
+            (word)))
+        (command
+          name: (command_name
+            (word)))))
+    (command
+      name: (command_name
+        (word))))
+  (negated_command
+    (if_statement
+      condition: (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word)))))
+  (negated_command
+    (declaration_command
+      (variable_assignment
+        name: (variable_name)
+        value: (number)))))

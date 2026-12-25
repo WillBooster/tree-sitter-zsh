@@ -58,7 +58,8 @@ pin zsh-users/zsh-completions 8052f273b09baf70d9049f829d93b646e31b3c40 \
 pin hideaki-h/zsh_completion_framework e0039fedadc5e40fa020b2642328fd55b144c229 \
   zsh/do.git-do/clone
 pin zthxxx/jovial 530011bcf7e014059fe781f7ebcd624b485f3c8d \
-  jovial.zsh-theme
+  jovial.zsh-theme \
+  jovial.plugin.zsh
 pin Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019 \
   lib/zsh-ls-colors/demo \
   lib/-ftb-fzf
@@ -94,6 +95,8 @@ pin sampersand/sampshell 22832a0de3354979df597ee412a480f39649823b \
   old/utils.zsh
 pin simonward87/dotfiles abc132a7a4f65d067ab5b0077a0287b5555126e9 \
   config/zsh/zsh.zsh
+pin baum-ai/goredact bf8c715b11233ae6a672a03f19e7ff8a507c75a6 \
+  scripts/benchmark-gitleaks.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
