@@ -249,6 +249,20 @@ static inline bool is_modifier_letter(int32_t c) {
     return is_plain_modifier_letter(c) || c == 's' || c == 'g';
 }
 
+// ${x:F[2]h}: a bracket is closed by its counterpart (but not in `s[a[b[`)
+static inline int32_t closing_delimiter(int32_t open) {
+    switch (open) {
+        case '[':
+            return ']';
+        case '(':
+            return ')';
+        case '<':
+            return '>';
+        default:
+            return open;
+    }
+}
+
 // Read text up to an unescaped delimiter d (consumed), stopping at the end
 // of the word. True if d was found.
 static bool scan_to_delimiter(TSLexer *lexer, int32_t d) {
@@ -290,7 +304,7 @@ static bool scan_modifier_other(TSLexer *lexer) {
             return false;
         }
         lexer->advance(lexer, false);
-        if (!scan_to_delimiter(lexer, d)) {
+        if (!scan_to_delimiter(lexer, closing_delimiter(d))) {
             return false;
         }
         repeat = true;
@@ -1724,7 +1738,9 @@ after_concat:
                 end = false; // a ':' starting the replacement: s/x/:/
             }
         } else if (c == '/') {
-            end = false;
+            // $file:h/x: only a substitution has a '/' of its own
+            context_type_t ctx = get_current_context(scanner);
+            end = ctx != CTX_MODIFIER_SUBST && ctx != CTX_PARAMETER_PATTERN_SUBSTITUTE;
         } else if (valid_symbols[REGEX_NO_SLASH]) {
             end = lexer->eof(lexer) || iswspace(c) || c == '}' || c == ')' ||
                   c == '"' || c == '`' || c == ';' || c == '|' || c == '&' ||

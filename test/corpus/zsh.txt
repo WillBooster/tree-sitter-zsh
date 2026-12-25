@@ -1030,3 +1030,28 @@ cat \
         (word)))
     redirect: (herestring_redirect
       (word))))
+
+========================
+Modifiers followed by a slash or a bracketed count
+========================
+
+source $0:A:h/lib/$name.zsh ${name:F[2]h}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (word))
+    argument: (concatenation
+      (variable_ref
+        (special_variable_name)
+        modifier: (expansion_modifier))
+      (word)
+      (variable_ref
+        (simple_variable_name))
+      (word))
+    argument: (expansion
+      (expansion_with_modifier
+        name: (simple_variable_name)
+        modifier: (expansion_modifier)))))
