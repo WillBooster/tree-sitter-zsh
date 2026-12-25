@@ -1270,11 +1270,11 @@ a=${b##$c *} d=${e/"$f" g/$h i}
           replacement: (regex))))))
 
 ========================
-Semicolons right after do and then
+Semicolons right after do, then and else
 ========================
 
 while a; do ; done
-if [[ a ]]; then; b; fi
+if [[ a ]]; then; b; elif c; then ; d; else; e; fi
 
 ---
 
@@ -1289,4 +1289,15 @@ if [[ a ]]; then; b; fi
       (word))
     (command
       name: (command_name
-        (word)))))
+        (word)))
+    (elif_clause
+      (command
+        name: (command_name
+          (word)))
+      (command
+        name: (command_name
+          (word))))
+    (else_clause
+      (command
+        name: (command_name
+          (word))))))

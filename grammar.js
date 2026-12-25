@@ -477,9 +477,9 @@ module.exports = grammar({
       ),
     _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement))),
 
-    elif_clause: ($) => seq('elif', $._condition, 'then', optional($._terminated_statement)),
+    elif_clause: ($) => seq('elif', $._condition, 'then', optional(';'), optional($._terminated_statement)),
 
-    else_clause: ($) => seq('else', optional($._terminated_statement)),
+    else_clause: ($) => seq('else', optional(';'), optional($._terminated_statement)),
 
     case_statement: ($) =>
       seq(
