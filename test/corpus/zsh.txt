@@ -1571,7 +1571,7 @@ Function bodies on a later line
 
 function a()
 { b }
-function () { c } d > e f
+function () { c } d f > e
 foreach g (h i); do j; done
 
 ---
@@ -1589,9 +1589,9 @@ foreach g (h i); do j; done
         (command_name
           (word))))
     (word)
+    (word)
     (file_redirect
-      (word))
-    (word))
+      (word)))
   (foreach_statement
     (simple_variable_name)
     (word)
