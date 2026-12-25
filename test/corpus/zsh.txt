@@ -829,6 +829,8 @@ expand-word() zle a || zle b
 each() for i in a; do b; done
 set() RPS1= && c
 quiet() a > b 2>&1
+function show () print a
+once() $0() b
 
 ---
 
@@ -878,4 +880,18 @@ quiet() a > b 2>&1
         destination: (word))
       redirect: (file_redirect
         descriptor: (file_descriptor)
-        destination: (number)))))
+        destination: (number))))
+  (function_definition
+    name: (word)
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word)))
+  (function_definition
+    name: (word)
+    body: (function_definition
+      name: (variable_ref
+        (special_variable_name))
+      body: (command
+        name: (command_name
+          (word))))))

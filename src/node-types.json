@@ -5475,6 +5475,10 @@
             "named": true
           },
           {
+            "type": "function_definition",
+            "named": true
+          },
+          {
             "type": "if_statement",
             "named": true
           },

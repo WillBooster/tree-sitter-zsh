@@ -90,6 +90,10 @@ pin romkatv/zsh-bench 28b1b1bc888159f0a2cf50f9d29381758341aba1 \
   configs/zsh-launchpad/skel/.zshrc
 pin mnml-theme/prompt adb43c7d669e948e701a40f7322c4eda65b11dcf \
   mnml.zsh
+pin sampersand/sampshell 22832a0de3354979df597ee412a480f39649823b \
+  old/utils.zsh
+pin simonward87/dotfiles abc132a7a4f65d067ab5b0077a0287b5555126e9 \
+  config/zsh/zsh.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \

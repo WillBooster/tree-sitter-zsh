@@ -506,9 +506,10 @@ module.exports = grammar({
                   )
                 )
               ),
-              optional(alias(sym('_function_parens'), '()')),
-              field('body', $._function_body),
-              field('redirect', optional($._redirect))
+              choice(
+                seq(field('body', $._function_body), field('redirect', optional($._redirect))),
+                $._parenthesized_function_rest
+              )
             ),
             seq(
               field(
@@ -520,14 +521,7 @@ module.exports = grammar({
                   $.concatenation
                 )
               ),
-              alias(sym('_function_parens'), '()'),
-              choice(
-                seq(field('body', $._function_body), field('redirect', optional($._redirect))),
-                field(
-                  'body',
-                  choice($._short_function_body, alias($._redirected_function_body, $.redirected_statement))
-                )
-              )
+              $._parenthesized_function_rest
             )
           )
         )
@@ -535,8 +529,22 @@ module.exports = grammar({
 
     _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
 
+    // Only `()` allows a body without braces: the words after `function a` are further names
+    _parenthesized_function_rest: ($) =>
+      prec.right(
+        4,
+        seq(
+          alias(sym('_function_parens'), '()'),
+          choice(
+            seq(field('body', $._function_body), field('redirect', optional($._redirect))),
+            field('body', choice($._short_function_body, alias($._redirected_function_body, $.redirected_statement)))
+          )
+        )
+      ),
+
     _short_function_body: ($) =>
       choice(
+        $.function_definition,
         $._control_statement,
         $.command,
         $.variable_assignment,
