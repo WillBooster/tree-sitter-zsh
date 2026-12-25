@@ -111,6 +111,8 @@ pin zimfw/environment d4bceaa3da89cd819843334dba1a5bf7dc137e14 \
   init.zsh
 pin flwyd/adventofcode bae959d7a81e95f01444d004b3ae44f06dbe87d1 \
   2025/day4/day4.zsh
+pin pchampio/dotfiles ef27a2469e94b03b105a5f12808d773e0eb4a4d6 \
+  zsh/functions.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \

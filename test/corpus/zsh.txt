@@ -1202,3 +1202,36 @@ if ((a)){b;} elif ((c)){d;}
         (command
           name: (command_name
             (word)))))))
+
+========================
+Default values with operators after a blank
+========================
+
+a=${1:?usage: b <c> (d)} e="${1:-x & y}"
+
+---
+
+(program
+  (variable_assignments
+    (variable_assignment
+      name: (variable_name)
+      value: (expansion
+        (expansion_default
+          name: (special_variable_name)
+          default: (expansion_default_list
+            (concatenation
+              (word)
+              (word))
+            (word)
+            (word)
+            (word)))))
+    (variable_assignment
+      name: (variable_name)
+      value: (string
+        (expansion
+          (expansion_default
+            name: (special_variable_name)
+            default: (expansion_default_list
+              (word)
+              (word)
+              (word))))))))
