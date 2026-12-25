@@ -23,25 +23,66 @@ checkout() {
   git -C "$cache" archive "$commit" | tar -x -C "$target"
 }
 
+# Exports only the given files and lists them for parsing. The partial fetch skips all other files of the repository.
+pin() {
+  local repo=$1 commit=$2 cache=.tmp/pinned/$1 target=$work/${1#*/} file
+  shift 2
+  if ! git -C "$cache" cat-file -e "$commit^{commit}" 2>/dev/null; then
+    git init -q --bare "$cache"
+    git -C "$cache" config remote.origin.url "https://github.com/$repo.git"
+    git -C "$cache" fetch -q --depth=1 --filter=blob:none origin "$commit"
+  fi
+  for file in "$@"; do
+    mkdir -p "$(dirname "$target/$file")"
+    # `git archive` would download the whole tree.
+    git -C "$cache" cat-file blob "$commit:$file" > "$target/$file"
+    printf '%s\n' "$target/$file" >> "$work/pinned"
+  done
+}
+
 # Each pinned script is available under the MIT license, except _openssl of zsh-completions (BSD-3-Clause), the scripts of
-# zsh (MIT-Modern-Variant, but some other files there are under the GPL) and wsfun.zsh of zwsh (GPL-3.0).
+# zsh (MIT-Modern-Variant, but some other files there are under the GPL), wsfun.zsh of zwsh (GPL-3.0) and ip.zsh of
+# shell-config (Apache-2.0).
 checkout ohmyzsh/ohmyzsh 00c141115932577ef6b619e18e9238bf3ffdb283
 checkout sorin-ionescu/prezto a7c61670c3492358bfe1dd793cb891987bbb4f49
 checkout romkatv/powerlevel10k 00919c410b0b831044202028b0d77caa1a3a2f5a
 checkout zsh-users/zsh-autosuggestions 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
-checkout ThePythonicCow/rawscan 0855eb99e4c6002ef355b8d9fa240768dfd2ecdd
 checkout 0xmachos/dotfiles 18b5dec23f1d6ed3fccce2ac5ecdd8145035a9e7 0xmachos-dotfiles
 checkout mmcclimon/dotfiles aa682dcc99568c9a635799e8ad7dd0c44c3dac59 mmcclimon-dotfiles
-checkout junegunn/fzf 9438a918fbdefe05b1ead1fcfe598d906c3011f1
-checkout zsh-users/zsh-completions 8052f273b09baf70d9049f829d93b646e31b3c40
-checkout hideaki-h/zsh_completion_framework e0039fedadc5e40fa020b2642328fd55b144c229
-checkout zthxxx/jovial 530011bcf7e014059fe781f7ebcd624b485f3c8d
-checkout Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019
-checkout mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6
-checkout marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174
-checkout jeffreytse/zsh-vi-mode ae82b815984f31cf40ce3549fa80e49b3a6ba82f
-checkout zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a
-checkout naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a
+pin ThePythonicCow/rawscan 0855eb99e4c6002ef355b8d9fa240768dfd2ecdd \
+  source/tests/analyze_small_run_startup_times.sh
+pin junegunn/fzf 9438a918fbdefe05b1ead1fcfe598d906c3011f1 \
+  shell/completion.zsh
+pin zsh-users/zsh-completions 8052f273b09baf70d9049f829d93b646e31b3c40 \
+  src/_openssl
+pin hideaki-h/zsh_completion_framework e0039fedadc5e40fa020b2642328fd55b144c229 \
+  zsh/do.git-do/clone
+pin zthxxx/jovial 530011bcf7e014059fe781f7ebcd624b485f3c8d \
+  jovial.zsh-theme
+pin Aloxaf/fzf-tab 24105b15714bfec37989ed5c5b6e60f572253019 \
+  lib/zsh-ls-colors/demo \
+  lib/-ftb-fzf
+pin mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6 \
+  antidote.zsh
+pin marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174 \
+  Completions/_autocomplete__recent_paths \
+  Functions/Init/.autocomplete__async
+pin jeffreytse/zsh-vi-mode ae82b815984f31cf40ce3549fa80e49b3a6ba82f \
+  packs/switch/switch.plugin.zsh
+pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
+  Completion/Unix/Command/_adb \
+  Completion/Linux/Command/_ipset \
+  Functions/Misc/zrecompile \
+  Functions/Zle/bracketed-paste-magic
+pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
+  wsfun.zsh
+pin marlonrichert/zsh-snap a738c4868d8fcdee2d019be10e1e43831f4fc93c \
+  functions/.znap.clean \
+  functions/.znap.ignore
+pin ModinMobileSTS/Sts2MobileLauncher 78802ff16443eaca859206318fe6bc1b1698dcea \
+  tools/debug/benchmark-gameplay.sh
+pin gordolio/shell-config 0de84672ac5595ee2279e843afbbe6d290cb39d7 \
+  zshconfig/personal.d/functions/ip.zsh
 
 {
   find "$work/ohmyzsh" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name '_*' -o -name oh-my-zsh.sh \) \
@@ -49,20 +90,8 @@ checkout naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a
   find "$work/prezto" -type f \( -name '*.zsh' -o -path '*/functions/*' -o -path '*/runcoms/z*' \)
   find "$work/powerlevel10k" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name 'prompt_*_setup' \)
   find "$work/zsh-autosuggestions" -type f -name '*.zsh' ! -path '*/spec/*'
-  printf '%s\n' "$work/rawscan/source/tests/analyze_small_run_startup_times.sh"
   printf '%s\n' "$work/0xmachos-dotfiles/tests/jump" "$work/mmcclimon-dotfiles/zsh/prompt.zsh"
-  printf '%s\n' "$work/fzf/shell/completion.zsh" "$work/zsh-completions/src/_openssl"
-  printf '%s\n' "$work/zsh_completion_framework/zsh/do.git-do/clone" "$work/jovial/jovial.zsh-theme"
-  printf '%s\n' "$work/fzf-tab/lib/zsh-ls-colors/demo"
-  printf '%s\n' "$work/antidote/antidote.zsh"
-  printf '%s\n' "$work/zsh-autocomplete/Completions/_autocomplete__recent_paths"
-  printf '%s\n' "$work/zsh-autocomplete/Functions/Init/.autocomplete__async"
-  printf '%s\n' "$work/zsh-vi-mode/packs/switch/switch.plugin.zsh"
-  printf '%s\n' "$work/fzf-tab/lib/-ftb-fzf"
-  printf '%s\n' "$work/zsh/Completion/Unix/Command/_adb"
-  printf '%s\n' "$work/zsh/Completion/Linux/Command/_ipset"
-  printf '%s\n' "$work/zsh/Functions/Misc/zrecompile"
-  printf '%s\n' "$work/zwsh/wsfun.zsh"
+  cat "$work/pinned"
 } | sort > "$work/files"
 
 # The CLI exits nonzero on syntax errors. Require a complete run even when

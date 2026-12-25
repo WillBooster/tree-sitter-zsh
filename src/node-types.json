@@ -8722,6 +8722,10 @@
     "named": false
   },
   {
+    "type": "private",
+    "named": false
+  },
+  {
     "type": "readonly",
     "named": false
   },

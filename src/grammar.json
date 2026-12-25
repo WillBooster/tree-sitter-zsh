@@ -3248,6 +3248,15 @@
                 "value": "local"
               },
               {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_private"
+                },
+                "named": false,
+                "value": "private"
+              },
+              {
                 "type": "STRING",
                 "value": "integer"
               },
@@ -12494,6 +12503,10 @@
     {
       "type": "SYMBOL",
       "name": "_ternary_colon"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_private"
     },
     {
       "type": "SYMBOL",

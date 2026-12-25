@@ -744,3 +744,78 @@ print $((a?$b:t:d))
           (simple_variable_name)
           modifier: (expansion_modifier))
         alternative: (word)))))
+
+========================
+Private parameters with array values
+========================
+
+private -aU files=( ${dir}/*.zsh(N) ) names=()
+
+---
+
+(program
+  (declaration_command
+    argument: (word)
+    (variable_assignment
+      name: (variable_name)
+      value: (array
+        (concatenation
+          (expansion
+            name: (simple_variable_name))
+          (glob_pattern
+            qualifier: (zsh_glob_qualifier)))))
+    (variable_assignment
+      name: (variable_name)
+      value: (array))))
+
+========================
+A function named private
+========================
+
+private() { a }
+function () { b }
+private cat a/b
+private "$a/b"
+private c d=1
+private=1 private[2]+=3
+
+---
+
+(program
+  (function_definition
+    name: (word)
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (function_definition
+    body: (compound_statement
+      (command
+        name: (command_name
+          (word)))))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)
+    argument: (word))
+  (command
+    name: (command_name
+      (word))
+    argument: (string
+      (variable_ref
+        (simple_variable_name))
+      (string_content)))
+  (declaration_command
+    argument: (word)
+    (variable_assignment
+      name: (variable_name)
+      value: (number)))
+  (variable_assignments
+    (variable_assignment
+      name: (variable_name)
+      value: (number))
+    (variable_assignment
+      name: (subscript
+        name: (variable_name)
+        index: (number))
+      value: (number))))
