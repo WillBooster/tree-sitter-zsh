@@ -1489,13 +1489,14 @@ static bool scan_boundary(Scanner *scanner, TSLexer *lexer,
         end_operand(scanner, context);
         return finish(lexer, WORD_END);
     }
-    if (top == CTX_WORD_BRACE) {
-        if (!ends_word(lexer))
-            return finish(lexer, CONCAT);
+    if (top != CTX_WORD_BRACE)
+        return finish_word_boundary(scanner, lexer);
+    if (!ends_word(lexer))
+        return finish(lexer, CONCAT);
+    finish_word_boundary(scanner, lexer);
+    if (lexer->result_symbol == WORD_END)
         scanner->contexts.size = root_index(scanner);
-        return finish(lexer, WORD_END);
-    }
-    return finish_word_boundary(scanner, lexer);
+    return true;
 }
 
 /* ---------------------------------- Words --------------------------------- */

@@ -93,6 +93,7 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Completion/Unix/Command/_zfs \
   Completion/Unix/Type/_canonical_paths \
   Completion/Unix/Type/_path_files \
+  Completion/Unix/Type/_perl_modules \
   Completion/Zsh/Command/_zstyle \
   Functions/Calendar/calendar_scandate \
   Functions/Example/cat \
