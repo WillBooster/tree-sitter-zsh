@@ -2212,7 +2212,9 @@ echo $(( $a $rest )) $(( [$base] a ))
         (variable_ref
           (simple_variable_name))))
     (arithmetic_expansion
-      (arithmetic_base)
+      (arithmetic_base
+        (variable_ref
+          (simple_variable_name)))
       (word))))
 
 ========================

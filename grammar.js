@@ -893,7 +893,11 @@ module.exports = grammar({
         seq(alias(sym('_bracket_arithmetic_start'), '$['), $._arithmetic_list, alias(sym('_subscript_end'), ']'))
       ),
 
-    arithmetic_base: () => token(/\[[^\]\r\n]*\]/),
+    arithmetic_base: ($) =>
+      choice(
+        token(/\[##?[0-9]*(_[0-9]*)?\]/),
+        seq(alias(token.nonkeyword(/\[#{0,2}/), '['), endedWord($._expansion), ']')
+      ),
 
     comment: () => token(prec(-10, /#[^\r\n]*/)),
   },
