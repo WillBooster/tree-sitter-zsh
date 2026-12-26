@@ -2118,7 +2118,7 @@ Redirections before compound statements
 Functions with several names or the name of a reserved word
 ========================
 
-one two-b () { a }
+time-one .two () { a }
 local () { a }
 export name() { a }
 time () { a }

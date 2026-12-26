@@ -615,21 +615,28 @@ static bool scan_private(TSLexer *lexer) {
            (lexer->eof(lexer) || is_one_of(lexer->lookahead, "\n\r;&|)}`#"));
 }
 
-// Whether `()` follows the name just read, or further names in the same line:
-// `a b () { ... }` defines two functions. The names can be reserved words such
-// as `local`, but `time () { ... }` runs an anonymous function.
+// The characters of a function name besides those of a variable name
+#define FUNCTION_NAME_PUNCTUATION "-:."
+
+// Whether `()` follows the start of a function name just read, or further names
+// in the same line: `a b () { ... }` defines two functions. The names can be
+// reserved words such as `local`, but `time () { ... }` runs an anonymous
+// function.
 static bool precedes_function_parentheses(TSLexer *lexer, const Name *name) {
     static const char *const WORDS[] = {
         "function", "time", "coproc", "repeat", "if",   "then", "elif",
         "else",     "for",  "foreach", "select", "while", "until", "do",
     };
-    for (unsigned i = 0; i < sizeof(WORDS) / sizeof(WORDS[0]); i++) {
-        if (name_equals(name, WORDS[i]))
-            return false;
+    if (!is_one_of(lexer->lookahead, FUNCTION_NAME_PUNCTUATION)) {
+        for (unsigned i = 0; i < sizeof(WORDS) / sizeof(WORDS[0]); i++) {
+            if (name_equals(name, WORDS[i]))
+                return false;
+        }
     }
-    for (uint32_t length = 0; length < LOOKAHEAD_LIMIT &&
-                              (is_name_character(lexer->lookahead) ||
-                               is_one_of(lexer->lookahead, " \t-:."));
+    for (uint32_t length = 0;
+         length < LOOKAHEAD_LIMIT &&
+         (is_name_character(lexer->lookahead) || is_blank(lexer->lookahead) ||
+          is_one_of(lexer->lookahead, FUNCTION_NAME_PUNCTUATION));
          length++) {
         advance(lexer);
     }
@@ -648,8 +655,8 @@ static inline bool starts_short_body(const bool *valid_symbols) {
            !valid_symbols[BLOCK_START];
 }
 
-// A word that starts with a letter, a digit or `_`, where a statement or an
-// argument of a declaration can start. The caller has marked its start.
+// A word that starts with a character of a function name, where a statement or
+// an argument of a declaration can start. The caller has marked its start.
 // code-gauge-allow functionCognitiveComplexity -- a list of independent cases
 static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
     Name name = read_name(lexer);
@@ -671,7 +678,8 @@ static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
         is_blank(c)) {
         return scan_private(lexer);
     }
-    if (valid_symbols[FUNCTION_NAMES_START] && (is_blank(c) || c == '(')) {
+    if (valid_symbols[FUNCTION_NAMES_START] &&
+        (is_blank(c) || is_one_of(c, "(" FUNCTION_NAME_PUNCTUATION))) {
         return precedes_function_parentheses(lexer, &name) &&
                finish(lexer, FUNCTION_NAMES_START);
     }
@@ -1825,7 +1833,7 @@ static bool scan_word_or_statement(Scanner *scanner, TSLexer *lexer,
         is_one_of(c, "-=!")) {
         return scan_test_operator(scanner, lexer, valid_symbols);
     }
-    if (is_name_character(c) &&
+    if ((is_name_character(c) || is_one_of(c, FUNCTION_NAME_PUNCTUATION)) &&
         (valid_symbols[VARIABLE_NAME] || valid_symbols[FILE_DESCRIPTOR] ||
          valid_symbols[NEWLINE])) {
         return scan_name(lexer, valid_symbols);
