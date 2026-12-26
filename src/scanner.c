@@ -970,9 +970,10 @@ static bool skip_subscript_part(TSLexer *lexer, uint32_t *length) {
     return true;
 }
 
-// Whether the text up to `]` is a key or a pattern rather than arithmetic: a
-// character that no arithmetic operand or operator starts with, a blank between
-// two operands, or a name with a dot or a hash.
+// Zsh decides by the type of the parameter whether `zle-line-init` or `i-1` is a
+// key. Text is arithmetic only with evidence, which is a blank, a number at the
+// start, an expansion behind a leading minus or a name with its own subscript,
+// and only if all of it can be operands and operators.
 static Subscript read_subscript(TSLexer *lexer, bool in_string) {
     int32_t first = lexer->lookahead;
     if (first == '(') { // flags or arithmetic
@@ -986,9 +987,6 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
     enum { OPERATOR, NUMBER, NAME, EXPANSION } last = OPERATOR;
     bool after_blank = false;
     bool is_ternary = false;
-    // Zsh decides by the type of the parameter whether `zle-line-init` or `i-1`
-    // is a key. Only a blank or a number at the start is evidence of
-    // arithmetic.
     bool is_arithmetic = is_digit(first);
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
         int32_t c = lexer->lookahead;
@@ -1014,6 +1012,7 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
                                       : last == OPERATOR || !is_blank_before;
             if (!follows)
                 return TEXT_SUBSCRIPT;
+            is_arithmetic |= c == '[' && last == NAME;
             if (is_name || c == '#') {
                 advance(lexer);
                 if (last == OPERATOR) {
