@@ -1784,10 +1784,10 @@ Arithmetic operands of numeric tests
       (word))))
 
 ========================
-Subscripts with joined names as keys
+Subscripts as text without a blank or a leading number
 ========================
 
-a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[c_*_d] $b[x-1] $b[++x] $b[x-$#c] $b[1-x] $b[x - y] $b[-n,-1] $b[-n,--name] $b[!x] $b[$c+$d] $b[$c+1] $b[+1] $b[1_2] $b[$c,d] $b[$c,$d]
+a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $b[!x] $b[x-1] $b[$c,$d] $b[1-x] $b[x - y] $b[-1,x] $b[-$c]
 
 ---
 
@@ -1803,12 +1803,6 @@ a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[
       (word))
     (variable_ref
       (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
       (concatenation
         (word)
         (variable_ref
@@ -1832,19 +1826,20 @@ a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[
       (word))
     (variable_ref
       (simple_variable_name)
-      (binary_expression
-        (word)
-        (number)))
+      (word))
     (variable_ref
       (simple_variable_name)
-      (unary_expression
-        (word)))
+      (word))
     (variable_ref
       (simple_variable_name)
-      (binary_expression
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (concatenation
+        (variable_ref
+          (simple_variable_name))
         (word)
         (variable_ref
-          (expansion_style)
           (simple_variable_name))))
     (variable_ref
       (simple_variable_name)
@@ -1859,47 +1854,13 @@ a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[
     (variable_ref
       (simple_variable_name)
       (unary_expression
-        (word))
+        (number))
+      (word))
+    (variable_ref
+      (simple_variable_name)
       (unary_expression
-        (number)))
-    (variable_ref
-      (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
-      (concatenation
         (variable_ref
-          (simple_variable_name))
-        (word)
-        (variable_ref
-          (simple_variable_name))))
-    (variable_ref
-      (simple_variable_name)
-      (binary_expression
-        (variable_ref
-          (simple_variable_name))
-        (number)))
-    (variable_ref
-      (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
-      (word))
-    (variable_ref
-      (simple_variable_name)
-      (concatenation
-        (variable_ref
-          (simple_variable_name))
-        (word)))
-    (variable_ref
-      (simple_variable_name)
-      (variable_ref
-        (simple_variable_name))
-      (variable_ref
-        (simple_variable_name)))))
+          (simple_variable_name))))))
 
 ========================
 Single quotes in patterns inside double quotes

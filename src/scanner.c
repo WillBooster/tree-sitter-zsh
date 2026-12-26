@@ -986,24 +986,23 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
     enum { OPERATOR, NUMBER, NAME, EXPANSION } last = OPERATOR;
     bool after_blank = false;
     bool is_ternary = false;
-    // Joined names and options are keys, as in `zle-line-init`, `fg-$color`,
-    // `$user/$name`, `$keymap+$widget`, `-x` and `+1`. A comma or a length
-    // makes them arithmetic, as in `-n,-1` and `end-$#prefix`.
-    bool is_key = false;
-    bool is_arithmetic = false;
+    // Zsh decides by the type of the parameter whether `zle-line-init` or `i-1`
+    // is a key. Only a blank or a number at the start is evidence of
+    // arithmetic.
+    bool is_arithmetic = is_digit(first);
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
         int32_t c = lexer->lookahead;
         if (lexer->eof(lexer) || c == '\n')
             return UNCLOSED_SUBSCRIPT;
         if (c == ']') {
-            return (last == OPERATOR && first != ']') ||
-                           (is_key && !is_arithmetic)
-                       ? TEXT_SUBSCRIPT
-                       : ARITHMETIC_SUBSCRIPT;
+            return first == ']' || (is_arithmetic && last != OPERATOR)
+                       ? ARITHMETIC_SUBSCRIPT
+                       : TEXT_SUBSCRIPT;
         }
         bool is_blank_before = after_blank;
         after_blank = is_blank(c);
         if (after_blank) {
+            is_arithmetic = true;
             advance(lexer);
             continue;
         }
@@ -1028,10 +1027,8 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
                 }
                 continue;
             }
-            if (c == '$') {
+            if (c == '$')
                 advance(lexer);
-                is_arithmetic |= lexer->lookahead == '#';
-            }
             if (c == '"' && in_string) {
                 // This quote ends the string. The bracket can close behind it
                 // only in the same word, as in "$a["key"]".
@@ -1048,38 +1045,17 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
             last = EXPANSION;
             continue;
         }
-        if (!is_one_of(c, last == OPERATOR ? "+-~" : "+-*/%<>=!&|?:^,") ||
+        if (!is_one_of(c, last == OPERATOR ? "+-!~" : "+-*/%<>=!&|?:^,") ||
             (c == ':' && !is_ternary)) {
             return TEXT_SUBSCRIPT;
         }
         is_ternary |= c == '?';
         advance(lexer);
-        if (c == ',') {
-            // `$i,name` is a key of a table, `first,last` and `$i,$j` are
-            // ranges.
-            bool is_table_key =
-                last == EXPANSION && !is_blank_before && starts_name(lexer);
-            is_key |= is_table_key;
-            is_arithmetic |= !is_table_key;
-        }
-        if (last == OPERATOR) {
-            is_key |=
-                length == 0 && (c == '+' ? lexer->lookahead != '+'
-                                         : c == '-' && starts_name(lexer));
-        } else if (c == '*' && lexer->lookahead == '_') {
-            return TEXT_SUBSCRIPT; // `keycap_*_unqualified`
-        } else if (!is_blank_before && last != NUMBER) {
-            is_key |= is_one_of(c, "-/") && starts_name(lexer);
-            is_key |= lexer->lookahead == '$' &&
-                      (c == '/' || (c == '-' && last == NAME) ||
-                       (c == '+' && last == EXPANSION));
-        }
+        if (length == 0 && c == '-')
+            is_arithmetic =
+                is_digit(lexer->lookahead) || lexer->lookahead == '$';
         if (is_one_of(c, "+-*&|<>=") && lexer->lookahead == c) {
             advance(lexer);
-            if (last == OPERATOR && c == '-' &&
-                (starts_name(lexer) || lexer->lookahead == '$')) {
-                return TEXT_SUBSCRIPT; // `--name`
-            }
             // `i++` is an operand, but `a--b` is not arithmetic.
             if (last != OPERATOR && is_one_of(c, "+-")) {
                 if (is_name_character(lexer->lookahead) ||
