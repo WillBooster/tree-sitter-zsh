@@ -23,11 +23,8 @@ const LITERAL_BRACES = new RegExp(`\\{[^,.${WORD_BREAKS}]*\\}`);
 const GLOB_OPERATOR = choice(
   /[*?]/,
   // oxlint-disable-next-line no-useless-escape -- Tree-sitter's regex parser requires the escaped opening bracket.
-  /\[[!^]?\]?(\[:[a-z]+:\]|\\.|[^\[\]\\\s'"$`])*\]/,
-  /<[0-9]*-[0-9]*>/,
-  /\{[^{}\s'"$`]*,[^{}\s'"$`]*\}/
+  /\[[!^]?\]?(\[:[a-z]+:\]|\\.|[^\[\]\\\s'"$`])*\]/
 );
-const GLOB_ALTERNATIVES = /\([^()|\s'"$`]*(\|[^()|\s'"$`]*)+\)/;
 
 // Unlike C, Zsh binds shifts and bitwise operators tighter than `**`: `1 << 3 - 1` is 7.
 const PREC = {
@@ -48,7 +45,7 @@ const PREC = {
   POSTFIX: 18,
 };
 
-/** @type {[operators: string[], precedence: number, associativity?: 'left' | 'right'][]} */
+/** @type {[operators: [string, ...string[]], precedence: number, associativity?: 'left' | 'right'][]} */
 const ARITHMETIC_OPERATORS = [
   [['=', '+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '^=', '|=', '&&=', '||='], PREC.ASSIGN, 'right'],
   [['||'], PREC.LOGICAL_OR],
@@ -138,7 +135,6 @@ module.exports = grammar({
     sym('_test_logical_operator'),
     sym('_test_arithmetic_operator'),
     sym('_test_pattern_operator'),
-    sym('_test_regex_operator'),
     sym('_text'),
     sym('__error_recovery'),
   ],
@@ -229,7 +225,7 @@ module.exports = grammar({
           seq(
             optional($._command_prefixes),
             field('name', $.command_name),
-            repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
+            repeat(choice(field('argument', $._ended_word), field('redirect', $._redirect)))
           ),
           // Assignments and redirections without a command. One assignment alone is a `variable_assignment`.
           seq($._command_prefixes, $._command_prefix),
@@ -241,7 +237,7 @@ module.exports = grammar({
 
     _command_prefix: ($) => prec(7, choice($.variable_assignment, field('redirect', $._redirect))),
 
-    command_name: ($) => endedWord($._word),
+    command_name: ($) => $._ended_word,
 
     declaration_command: ($) =>
       prec.right(
@@ -258,7 +254,7 @@ module.exports = grammar({
             'integer',
             'float'
           ),
-          repeat(choice($.variable_assignment, endedWord(field('argument', $._word)), field('redirect', $._redirect)))
+          repeat(choice($.variable_assignment, field('argument', $._ended_word), field('redirect', $._redirect)))
         )
       ),
 
@@ -267,7 +263,7 @@ module.exports = grammar({
         -1,
         seq(
           choice('unset', 'unsetenv'),
-          repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
+          repeat(choice(field('argument', $._ended_word), field('redirect', $._redirect)))
         )
       ),
 
@@ -283,14 +279,14 @@ module.exports = grammar({
 
     subscript: ($) => seq(field('name', sym('variable_name')), $._subscript),
 
-    array: ($) => seq('(', repeat(choice(endedWord($._word), ';')), ')'),
+    array: ($) => seq('(', repeat(choice($._ended_word, ';')), ')'),
 
     for_statement: ($) => seq('for', $._loop_words, field('body', $._loop_body)),
 
     select_statement: ($) =>
-      seq('select', choice($._loop_words, seq($._loop_list, optional(';'))), field('body', $._loop_body)),
+      seq('select', choice(seq($._loop_words, field('body', $._loop_body)), seq($._loop_list, $._separated_loop_body))),
 
-    terse_for_statement: ($) => seq('for', $._loop_list, optional(';'), field('body', $._loop_body)),
+    terse_for_statement: ($) => seq('for', $._loop_list, $._separated_loop_body),
 
     foreach_statement: ($) =>
       seq(
@@ -304,11 +300,13 @@ module.exports = grammar({
     _loop_words: ($) =>
       seq(
         $._loop_variables,
-        optional(seq(choice('in', alias(sym('_in_after_newline'), 'in')), repeat(endedWord(field('value', $._word))))),
+        optional(seq(choice('in', alias(sym('_in_after_newline'), 'in')), repeat(field('value', $._ended_word)))),
         $._separator
       ),
 
-    _loop_list: ($) => seq($._loop_variables, '(', repeat(endedWord(field('value', $._word))), ')'),
+    _loop_list: ($) => seq($._loop_variables, '(', repeat(field('value', $._ended_word)), ')'),
+
+    _separated_loop_body: ($) => seq(optional(';'), field('body', $._loop_body)),
 
     _loop_body: ($) => choice($.do_group, $._short_body),
 
@@ -317,14 +315,13 @@ module.exports = grammar({
         'for',
         sym('_arithmetic_command_start'),
         '((',
-        field('initializer', optional($._arithmetic_list)),
+        field('initializer', $._optional_arithmetic_list),
         ';',
-        field('condition', optional($._arithmetic_list)),
+        field('condition', $._optional_arithmetic_list),
         ';',
-        field('update', optional($._arithmetic_list)),
+        field('update', $._optional_arithmetic_list),
         alias(sym('_arithmetic_close'), '))'),
-        optional(';'),
-        field('body', $._loop_body)
+        $._separated_loop_body
       ),
 
     while_statement: ($) =>
@@ -337,7 +334,7 @@ module.exports = grammar({
       ),
 
     repeat_statement: ($) =>
-      seq('repeat', endedWord(field('count', $._word)), optional($._separator), field('body', $._loop_body)),
+      seq('repeat', field('count', $._ended_word), optional($._separator), field('body', $._loop_body)),
 
     do_group: ($) => seq('do', optional($._statements), 'done'),
 
@@ -345,17 +342,14 @@ module.exports = grammar({
       seq(
         'if',
         choice(
-          seq(
-            field('condition', $._statements),
-            'then',
-            optional($._statements),
-            repeat($.elif_clause),
-            optional($.else_clause),
-            'fi'
-          ),
+          seq(field('condition', $._statements), $._then, $._if_end),
           seq($._short_condition, field('body', $._short_body))
         )
       ),
+
+    _then: ($) => seq('then', optional($._statements)),
+
+    _if_end: ($) => seq(repeat($.elif_clause), optional($.else_clause), 'fi'),
 
     // The scanner returns the empty token where a body follows the condition without a separator.
     _short_condition: ($) => seq(field('condition', $._statement), sym('_short_body_start')),
@@ -365,21 +359,21 @@ module.exports = grammar({
     _short_body: ($) =>
       choice(prec(7, $.compound_statement), prec(-3, choice($._statement_not_block, $.pipeline, $.list))),
 
-    elif_clause: ($) => seq('elif', $._statements, 'then', optional($._statements)),
+    elif_clause: ($) => seq('elif', $._statements, $._then),
 
     else_clause: ($) => seq('else', optional($._statements)),
 
     case_statement: ($) =>
       seq(
         'case',
-        endedWord(field('value', $._word)),
-        optional(';'),
-        'in',
-        optional(';'),
+        field('value', $._ended_word),
+        $._case_start,
         repeat($.case_item),
         optional(alias($._last_case_item, $.case_item)),
         'esac'
       ),
+
+    _case_start: () => seq(optional(';'), 'in', optional(';')),
 
     case_item: ($) => seq($._case_arm, $._case_termination, optional(';')),
 
@@ -394,7 +388,7 @@ module.exports = grammar({
         optional($._statements)
       ),
 
-    _case_pattern: ($) => seq(sym('_case_pattern_start'), endedOperand(field('value', $._operand))),
+    _case_pattern: ($) => seq(sym('_case_pattern_start'), field('value', $._ended_operand)),
 
     _case_termination: () =>
       choice(
@@ -409,14 +403,14 @@ module.exports = grammar({
           seq(
             choice(seq(optional('function'), '(', ')'), 'function'),
             field('body', $._function_body),
-            repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
+            repeat(choice(field('argument', $._ended_word), field('redirect', $._redirect)))
           ),
           seq(
             choice('function', sym('_function_names_start')),
-            repeat1(endedWord(field('name', $._word))),
+            repeat1(field('name', $._ended_word)),
             choice(field('body', $._function_body), $._parenthesized_function_rest)
           ),
-          seq(endedWord(field('name', $._word)), $._parenthesized_function_rest)
+          seq(field('name', $._ended_word), $._parenthesized_function_rest)
         )
       ),
 
@@ -447,23 +441,19 @@ module.exports = grammar({
 
     _redirect: ($) => choice($.file_redirect, $.herestring_redirect, $.heredoc_redirect),
 
-    file_redirect: ($) =>
-      choice(
-        seq(
-          optional(field('descriptor', sym('file_descriptor'))),
-          choice('<', '>', '>>', '&>', '&>>', '<&', '>&', '>|', '<>', '>!', '>>|', '>>!', '&>|', '&>!', '&>>|', '&>>!'),
-          endedWord(field('destination', $._word))
-        ),
-        seq(optional(field('descriptor', sym('file_descriptor'))), choice('<&-', '>&-'))
-      ),
+    file_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), $._file_redirect_target),
 
-    herestring_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', endedWord($._word)),
+    _file_redirect_target: ($) => choice(seq($._redirect_operator, field('destination', $._ended_word)), '<&-', '>&-'),
 
-    heredoc_redirect: () =>
-      seq(
-        optional(field('descriptor', sym('file_descriptor'))),
-        choice(seq('<<', sym('heredoc_start')), seq('<<-', alias(sym('_indented_heredoc_start'), sym('heredoc_start'))))
-      ),
+    _redirect_operator: () =>
+      choice('<', '>', '>>', '&>', '&>>', '<&', '>&', '>|', '<>', '>!', '>>|', '>>!', '&>|', '&>!', '&>>|', '&>>!'),
+
+    herestring_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', $._ended_word),
+
+    heredoc_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), $._heredoc_operator),
+
+    _heredoc_operator: () =>
+      choice(seq('<<', sym('heredoc_start')), seq('<<-', alias(sym('_indented_heredoc_start'), sym('heredoc_start')))),
 
     // The scanner starts a body at the end of the line that holds its `<<` operator.
     heredoc_body: ($) =>
@@ -482,7 +472,7 @@ module.exports = grammar({
 
     _test_condition: ($) =>
       choice(
-        endedWord($._word),
+        $._ended_word,
         alias($._test_logical, $.binary_expression),
         alias($._test_binary, $.binary_expression),
         alias($._test_unary, $.unary_expression),
@@ -506,33 +496,27 @@ module.exports = grammar({
     _test_unary: ($) =>
       choice(
         prec.right(3, seq(field('operator', '!'), $._test_condition)),
-        seq(field('operator', sym('test_operator')), repeat1(endedWord($._word)))
+        seq(field('operator', sym('test_operator')), repeat1($._ended_word))
       ),
 
     _test_binary: ($) =>
       seq(
-        endedWord(field('left', $._word)),
+        field('left', $._ended_word),
         choice(
           seq(
             field(
               'operator',
               choice(sym('test_operator'), alias('<', sym('test_operator')), alias('>', sym('test_operator')))
             ),
-            endedWord(field('right', $._word))
+            field('right', $._ended_word)
           ),
           seq(
             field('operator', alias(sym('_test_arithmetic_operator'), sym('test_operator'))),
             field('right', alias($._test_arithmetic, $.arithmetic_expansion))
           ),
           seq(
-            field(
-              'operator',
-              choice(
-                alias(sym('_test_pattern_operator'), sym('test_operator')),
-                alias(sym('_test_regex_operator'), sym('test_operator'))
-              )
-            ),
-            endedOperand(field('right', $._operand))
+            field('operator', alias(sym('_test_pattern_operator'), sym('test_operator'))),
+            field('right', $._ended_operand)
           )
         )
       ),
@@ -543,6 +527,9 @@ module.exports = grammar({
     _test_group: ($) => seq('(', $._test_condition, ')'),
 
     _arithmetic_list: ($) => seq($._arithmetic, repeat(seq(token.nonkeyword(','), $._arithmetic))),
+
+    // A missing part of `for ((;;))` is the empty token alone.
+    _optional_arithmetic_list: ($) => choice($._arithmetic_list, sym('_arithmetic_end')),
 
     // The empty token after an expression makes its states independent of the construct around it.
     _arithmetic: ($) => seq($._arithmetic_expression, sym('_arithmetic_end')),
@@ -641,6 +628,8 @@ module.exports = grammar({
 
     parenthesized_expression: ($) => seq('(', $._arithmetic_list, ')'),
 
+    _ended_word: ($) => seq($._word, sym('_word_end')),
+
     _word: ($) => choice($._word_part, $.concatenation),
 
     concatenation: ($) =>
@@ -690,14 +679,10 @@ module.exports = grammar({
       token(
         seq(
           optional(
-            seq(
-              choice(new RegExp(`[^#${WORD_BREAKS}]`), /\\[^\r\n]/),
-              repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/)),
-              optional(GLOB_ALTERNATIVES)
-            )
+            seq(choice(new RegExp(`[^#${WORD_BREAKS}]`), /\\[^\r\n]/), repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/)))
           ),
           GLOB_OPERATOR,
-          repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/, GLOB_OPERATOR, GLOB_ALTERNATIVES))
+          repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/, GLOB_OPERATOR))
         )
       ),
 
@@ -729,6 +714,8 @@ module.exports = grammar({
     raw_string: () => /'[^']*'/,
 
     ansi_c_string: () => /\$'([^'\\]|\\(.|\r?\n))*'/,
+
+    _ended_operand: ($) => choice(seq($._operand, sym('_word_end')), sym('_word_end')),
 
     // Text with quotes and expansions up to a delimiter that depends on the construct: a pattern, a replacement, a
     // default value, or the key of an associative array.
@@ -775,7 +762,7 @@ module.exports = grammar({
         seq(
           sym('_subscript_text_start'),
           token.immediate('['),
-          endedOperand(field('index', $._operand)),
+          field('index', $._ended_operand),
           alias(sym('_subscript_end'), ']')
         )
       ),
@@ -788,7 +775,7 @@ module.exports = grammar({
         ),
         seq(
           field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),
-          endedOperand(field('index', $._operand))
+          field('index', $._ended_operand)
         )
       ),
 
@@ -800,8 +787,8 @@ module.exports = grammar({
             sym('_modifier'),
             seq(
               sym('_modifier_substitute_start'),
-              endedOperand(field('search', $._operand)),
-              optional(seq(sym('_substitute_separator'), endedOperand(field('replace', $._operand)))),
+              field('search', $._ended_operand),
+              optional(seq(sym('_substitute_separator'), field('replace', $._ended_operand))),
               sym('_modifier_substitute_end')
             )
           )
@@ -844,16 +831,15 @@ module.exports = grammar({
 
     expansion_default_list: ($) => repeat1(endedWord($._operand)),
 
-    expansion_pattern: ($) =>
-      seq(
-        optional($._expansion_name),
-        choice(
-          seq(field('operator', sym('pattern_operator')), endedOperand(field('pattern', $._operand))),
-          seq(
-            field('operator', sym('substitute_operator')),
-            endedOperand(field('pattern', $._operand)),
-            optional(seq(sym('_substitute_separator'), endedOperand(field('replacement', $._operand))))
-          )
+    expansion_pattern: ($) => seq(optional($._expansion_name), $._pattern_operation),
+
+    _pattern_operation: ($) =>
+      choice(
+        seq(field('operator', sym('pattern_operator')), field('pattern', $._ended_operand)),
+        seq(
+          field('operator', sym('substitute_operator')),
+          field('pattern', $._ended_operand),
+          optional(seq(sym('_substitute_separator'), field('replacement', $._ended_operand)))
         )
       ),
 
@@ -912,13 +898,11 @@ function endedWord(rule) {
   return seq(rule, sym('_word_end'));
 }
 
-/** @param {RuleOrLiteral} operand */
-function endedOperand(operand) {
-  return seq(optional(operand), sym('_word_end'));
-}
-
-/** @param {string[]} literals */
+/**
+ * One token for operators of the same precedence, so that each does not need states of its own
+ *
+ * @param {[string, ...string[]]} literals
+ */
 function operators(...literals) {
-  const tokens = literals.map((literal) => token.nonkeyword(literal));
-  return choice(...tokens);
+  return alias(token.nonkeyword(literals.length > 1 ? choice(...literals) : literals[0]), sym('arithmetic_operator'));
 }

@@ -393,123 +393,15 @@
         "required": true,
         "types": [
           {
-            "type": "!=",
-            "named": false
-          },
-          {
-            "type": "%",
-            "named": false
-          },
-          {
-            "type": "%=",
-            "named": false
-          },
-          {
-            "type": "&",
-            "named": false
-          },
-          {
             "type": "&&",
             "named": false
           },
           {
-            "type": "&&=",
-            "named": false
-          },
-          {
-            "type": "&=",
-            "named": false
-          },
-          {
-            "type": "*",
-            "named": false
-          },
-          {
-            "type": "**",
-            "named": false
-          },
-          {
-            "type": "**=",
-            "named": false
-          },
-          {
-            "type": "*=",
-            "named": false
-          },
-          {
-            "type": "+",
-            "named": false
-          },
-          {
-            "type": "+=",
-            "named": false
-          },
-          {
-            "type": "-",
-            "named": false
-          },
-          {
-            "type": "-=",
-            "named": false
-          },
-          {
-            "type": "/",
-            "named": false
-          },
-          {
-            "type": "/=",
-            "named": false
-          },
-          {
-            "type": "<",
-            "named": false
-          },
-          {
-            "type": "<<",
-            "named": false
-          },
-          {
-            "type": "<<=",
-            "named": false
-          },
-          {
-            "type": "<=",
-            "named": false
-          },
-          {
-            "type": "=",
-            "named": false
-          },
-          {
-            "type": "==",
-            "named": false
-          },
-          {
-            "type": ">",
-            "named": false
-          },
-          {
-            "type": ">=",
-            "named": false
-          },
-          {
-            "type": ">>",
-            "named": false
-          },
-          {
-            "type": ">>=",
-            "named": false
-          },
-          {
-            "type": "^",
-            "named": false
-          },
-          {
-            "type": "^=",
-            "named": false
-          },
-          {
             "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
+            "type": "arithmetic_operator",
             "named": true
           },
           {
@@ -529,19 +421,7 @@
             "named": true
           },
           {
-            "type": "|",
-            "named": false
-          },
-          {
-            "type": "|=",
-            "named": false
-          },
-          {
             "type": "||",
-            "named": false
-          },
-          {
-            "type": "||=",
             "named": false
           }
         ]
@@ -5313,12 +5193,8 @@
         "required": true,
         "types": [
           {
-            "type": "++",
-            "named": false
-          },
-          {
-            "type": "--",
-            "named": false
+            "type": "arithmetic_operator",
+            "named": true
           }
         ]
       }
@@ -6916,28 +6792,12 @@
             "named": false
           },
           {
-            "type": "+",
-            "named": false
-          },
-          {
-            "type": "++",
-            "named": false
-          },
-          {
-            "type": "-",
-            "named": false
-          },
-          {
-            "type": "--",
-            "named": false
+            "type": "arithmetic_operator",
+            "named": true
           },
           {
             "type": "test_operator",
             "named": true
-          },
-          {
-            "type": "~",
-            "named": false
           }
         ]
       }
@@ -7582,10 +7442,6 @@
     "named": false
   },
   {
-    "type": "!=",
-    "named": false
-  },
-  {
     "type": "\"",
     "named": false
   },
@@ -7610,14 +7466,6 @@
     "named": false
   },
   {
-    "type": "%",
-    "named": false
-  },
-  {
-    "type": "%=",
-    "named": false
-  },
-  {
     "type": "&",
     "named": false
   },
@@ -7627,14 +7475,6 @@
   },
   {
     "type": "&&",
-    "named": false
-  },
-  {
-    "type": "&&=",
-    "named": false
-  },
-  {
-    "type": "&=",
     "named": false
   },
   {
@@ -7682,59 +7522,11 @@
     "named": false
   },
   {
-    "type": "*",
-    "named": false
-  },
-  {
-    "type": "**",
-    "named": false
-  },
-  {
-    "type": "**=",
-    "named": false
-  },
-  {
-    "type": "*=",
-    "named": false
-  },
-  {
-    "type": "+",
-    "named": false
-  },
-  {
-    "type": "++",
-    "named": false
-  },
-  {
-    "type": "+=",
-    "named": false
-  },
-  {
     "type": ",",
     "named": false
   },
   {
-    "type": "-",
-    "named": false
-  },
-  {
-    "type": "--",
-    "named": false
-  },
-  {
-    "type": "-=",
-    "named": false
-  },
-  {
     "type": "..",
-    "named": false
-  },
-  {
-    "type": "/",
-    "named": false
-  },
-  {
-    "type": "/=",
     "named": false
   },
   {
@@ -7774,23 +7566,7 @@
     "named": false
   },
   {
-    "type": "<<=",
-    "named": false
-  },
-  {
-    "type": "<=",
-    "named": false
-  },
-  {
     "type": "<>",
-    "named": false
-  },
-  {
-    "type": "=",
-    "named": false
-  },
-  {
-    "type": "==",
     "named": false
   },
   {
@@ -7810,19 +7586,11 @@
     "named": false
   },
   {
-    "type": ">=",
-    "named": false
-  },
-  {
     "type": ">>",
     "named": false
   },
   {
     "type": ">>!",
-    "named": false
-  },
-  {
-    "type": ">>=",
     "named": false
   },
   {
@@ -7854,14 +7622,6 @@
     "named": false
   },
   {
-    "type": "^",
-    "named": false
-  },
-  {
-    "type": "^=",
-    "named": false
-  },
-  {
     "type": "`",
     "named": false
   },
@@ -7875,6 +7635,10 @@
   },
   {
     "type": "arithmetic_char_code",
+    "named": true
+  },
+  {
+    "type": "arithmetic_operator",
     "named": true
   },
   {
@@ -8123,15 +7887,7 @@
     "named": false
   },
   {
-    "type": "|=",
-    "named": false
-  },
-  {
     "type": "||",
-    "named": false
-  },
-  {
-    "type": "||=",
     "named": false
   },
   {
@@ -8144,10 +7900,6 @@
   },
   {
     "type": "} else",
-    "named": false
-  },
-  {
-    "type": "~",
     "named": false
   }
 ]

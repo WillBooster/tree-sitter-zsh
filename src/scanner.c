@@ -79,7 +79,6 @@ enum TokenType {
     TEST_LOGICAL_OPERATOR,
     TEST_ARITHMETIC_OPERATOR,
     TEST_PATTERN_OPERATOR,
-    TEST_REGEX_OPERATOR,
     TEXT,
     ERROR_RECOVERY,
 };
@@ -468,6 +467,7 @@ typedef struct {
     bool is_empty;      // holds only blanks
     bool has_blank;     // a blank outside expansions
     bool has_bar;       // a `|` outside nested groups
+    bool has_comma;
     bool has_group;     // a nested group
     bool has_expansion; // an expansion or a quote
 } Group;
@@ -519,6 +519,8 @@ static Group read_group(TSLexer *lexer, int32_t open, int32_t close) {
             group.has_expansion = true;
         } else if (c == '|' && depth == 1) {
             group.has_bar = true;
+        } else if (c == ',') {
+            group.has_comma = true;
         } else if (c == open) {
             group.has_group = true;
             depth++;
@@ -1383,6 +1385,21 @@ static bool scan_text(Scanner *scanner, TSLexer *lexer, bool consumed) {
     }
 }
 
+// With the lexer behind the `<` of `<1-9>`, whose numbers are optional.
+static bool skip_numeric_range(TSLexer *lexer) {
+    while (is_digit(lexer->lookahead))
+        advance(lexer);
+    if (lexer->lookahead != '-')
+        return false;
+    advance(lexer);
+    while (is_digit(lexer->lookahead))
+        advance(lexer);
+    if (lexer->lookahead != '>')
+        return false;
+    advance(lexer);
+    return true;
+}
+
 // After a part of a word in a command.
 static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
     Context top = current(scanner);
@@ -1399,14 +1416,7 @@ static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
     case '<':
         // `<1-9>` is a part, unlike a redirection
         advance(lexer);
-        while (is_digit(lexer->lookahead))
-            advance(lexer);
-        if (lexer->lookahead != '-')
-            return finish(lexer, WORD_END);
-        advance(lexer);
-        while (is_digit(lexer->lookahead))
-            advance(lexer);
-        return finish(lexer, lexer->lookahead == '>' ? CONCAT : WORD_END);
+        return finish(lexer, skip_numeric_range(lexer) ? CONCAT : WORD_END);
     case '}':
         if (top != CTX_BLOCK)
             return finish(lexer, CONCAT);
@@ -1577,10 +1587,10 @@ static bool scan_brace(Scanner *scanner, TSLexer *lexer,
         }
     }
     Group group = read_group(lexer, '{', '}');
-    if (!group.closed || group.has_blank ||
-        !(group.has_expansion || group.has_group)) {
+    if (!group.closed || group.has_blank)
         return false;
-    }
+    if (!group.has_expansion && !group.has_group)
+        return group.has_comma && finish_here(lexer, GLOB_GROUP);
     enter(scanner, CTX_WORD_BRACE);
     return finish(lexer, WORD_BRACE_START);
 }
@@ -1613,7 +1623,7 @@ static bool scan_test_operator(Scanner *scanner, TSLexer *lexer,
         return false;
     if (c == '=' && lexer->lookahead == '~') {
         advance(lexer);
-        return finish_operator(scanner, lexer, TEST_REGEX_OPERATOR, CTX_REGEX);
+        return finish_operator(scanner, lexer, TEST_PATTERN_OPERATOR, CTX_REGEX);
     }
     if (lexer->lookahead == '=') {
         advance(lexer);
@@ -1820,11 +1830,13 @@ static bool scan_word_or_statement(Scanner *scanner, TSLexer *lexer,
         if (!valid_symbols[PROCESS_START])
             return false;
         advance(lexer);
-        if (lexer->lookahead != '(')
-            return false;
-        advance(lexer);
-        enter(scanner, CTX_COMMAND);
-        return finish_here(lexer, PROCESS_START);
+        if (lexer->lookahead == '(') {
+            advance(lexer);
+            enter(scanner, CTX_COMMAND);
+            return finish_here(lexer, PROCESS_START);
+        }
+        return c == '<' && valid_symbols[GLOB_GROUP] &&
+               skip_numeric_range(lexer) && finish_here(lexer, GLOB_GROUP);
     default:
         break;
     }

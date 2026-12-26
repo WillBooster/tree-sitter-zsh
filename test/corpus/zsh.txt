@@ -125,11 +125,14 @@ for ((i=1; i<=3; ++i)); do print $((i-1)); done
   (c_style_for_statement
     (binary_expression
       (word)
+      (arithmetic_operator)
       (number))
     (binary_expression
       (word)
+      (arithmetic_operator)
       (number))
     (unary_expression
+      (arithmetic_operator)
       (word))
     (do_group
       (command
@@ -138,6 +141,7 @@ for ((i=1; i<=3; ++i)); do print $((i-1)); done
         (arithmetic_expansion
           (binary_expression
             (word)
+            (arithmetic_operator)
             (number)))))))
 
 ========================
@@ -235,7 +239,9 @@ function noop {}
         name: (command_name
           (word)))))
   (function_definition
-    name: (glob_pattern)
+    name: (concatenation
+      (glob_pattern)
+      (word))
     body: (compound_statement
       (command
         name: (command_name
@@ -496,11 +502,13 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${wor
       (expansion_substring
         name: (simple_variable_name)
         length: (unary_expression
+          operator: (arithmetic_operator)
           (number))))
     argument: (expansion
       (expansion_substring
         name: (simple_variable_name)
         length: (unary_expression
+          operator: (arithmetic_operator)
           (number))))
     argument: (expansion
       (expansion_substring
@@ -508,9 +516,11 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${wor
         offset: (number)
         length: (binary_expression
           left: (unary_expression
+            operator: (arithmetic_operator)
             (expansion
               style: (expansion_style)
               name: (simple_variable_name)))
+          operator: (arithmetic_operator)
           right: (number))))
     argument: (expansion
       (expansion_substring
@@ -526,6 +536,7 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${wor
           left: (subscript
             name: (arithmetic_char_code)
             index: (array_at))
+          operator: (arithmetic_operator)
           right: (number))))
     argument: (expansion
       (expansion_substring
@@ -556,6 +567,7 @@ emoji[keycap_#]=1 emoji[keycap_#_plain]=2 colors[*.md]=3
       name: (simple_variable_name)
       index: (binary_expression
         left: (number)
+        operator: (arithmetic_operator)
         right: (number)))
     argument: (expansion
       name: (simple_variable_name)
@@ -593,19 +605,26 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
   (test_command
     (binary_expression
       left: (word)
+      operator: (arithmetic_operator)
       right: (number))
     (binary_expression
       left: (word)
+      operator: (arithmetic_operator)
       right: (binary_expression
         left: (unary_expression
+          operator: (arithmetic_operator)
           (word))
+        operator: (arithmetic_operator)
         right: (binary_expression
           left: (number)
+          operator: (arithmetic_operator)
           right: (number))))
     (binary_expression
       left: (binary_expression
         left: (number)
+        operator: (arithmetic_operator)
         right: (word))
+      operator: (arithmetic_operator)
       right: (number)))
   (if_statement
     condition: (list
@@ -617,6 +636,7 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
                 (word)))
             (test_command
               (unary_expression
+                operator: (arithmetic_operator)
                 (word))))))
       (command
         name: (command_name
@@ -635,22 +655,29 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
   (c_style_for_statement
     initializer: (binary_expression
       left: (word)
+      operator: (arithmetic_operator)
       right: (number))
     initializer: (binary_expression
       left: (word)
+      operator: (arithmetic_operator)
       right: (number))
     condition: (binary_expression
       left: (binary_expression
         left: (word)
+        operator: (arithmetic_operator)
         right: (subscript
           name: (variable_name)
           index: (word)))
+      operator: (arithmetic_operator)
       right: (unary_expression
+        operator: (arithmetic_operator)
         (word)))
     update: (unary_expression
+      operator: (arithmetic_operator)
       (word))
     update: (binary_expression
       left: (word)
+      operator: (arithmetic_operator)
       right: (number))
     body: (do_group
       (command
@@ -669,7 +696,9 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
             argument: (number))
           argument: (binary_expression
             left: (word)
+            operator: (arithmetic_operator)
             right: (word)))
+        operator: (arithmetic_operator)
         right: (concatenation
           (number)
           (variable_ref
@@ -695,6 +724,7 @@ if (( a )) { b } elif (( max(1,b[1],c) )) { d }
           right: (arithmetic_expansion
             (binary_expression
               left: (word)
+              operator: (arithmetic_operator)
               right: (number))))))
     (command
       name: (command_name
@@ -1174,7 +1204,8 @@ if ((a)){b;} elif ((c)){d;}
       (word))
     body: (test_command
       (postfix_expression
-        (word))))
+        (word)
+        operator: (arithmetic_operator))))
   (if_statement
     condition: (test_command
       (word))
@@ -1322,6 +1353,7 @@ repeat $((a-1)) b+=c
     count: (arithmetic_expansion
       (binary_expression
         left: (word)
+        operator: (arithmetic_operator)
         right: (number)))
     body: (variable_assignment
       name: (variable_name)
@@ -1476,6 +1508,7 @@ print {1..3}{a..c} x{$a,b}y (a|b)c/*(.) d{,.e}(N) *("$f"|g)
       (glob_pattern)
       (zsh_glob_qualifier))
     (concatenation
+      (word)
       (glob_pattern)
       (zsh_glob_qualifier))
     (concatenation
@@ -1724,6 +1757,7 @@ x=$((a) | b) y=$(((c) + d))
         (binary_expression
           (parenthesized_expression
             (word))
+          (arithmetic_operator)
           (word))))))
 
 ========================
@@ -1770,6 +1804,7 @@ Arithmetic operands of numeric tests
         (arithmetic_expansion
           (binary_expression
             (word)
+            (arithmetic_operator)
             (number))))
       (binary_expression
         (word)
@@ -1845,20 +1880,24 @@ a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $
       (simple_variable_name)
       (binary_expression
         (number)
+        (arithmetic_operator)
         (word)))
     (expansion
       (simple_variable_name)
       (binary_expression
         (word)
+        (arithmetic_operator)
         (word)))
     (variable_ref
       (simple_variable_name)
       (unary_expression
+        (arithmetic_operator)
         (number))
       (word))
     (variable_ref
       (simple_variable_name)
       (unary_expression
+        (arithmetic_operator)
         (variable_ref
           (simple_variable_name))))
     (variable_ref
@@ -1873,6 +1912,7 @@ a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $
           (variable_name)
           (zsh_array_subscript_flags)
           (word))
+        (arithmetic_operator)
         (number)))))
 
 ========================
@@ -1969,6 +2009,7 @@ g "$h:pull" "$h:t"
           (arithmetic_expansion
             (binary_expression
               (word)
+              (arithmetic_operator)
               (number)))
           (word))
         (do_group
