@@ -1481,6 +1481,7 @@ Braces, groups and qualifiers as parts of a word
 ========================
 
 print {1..3}{a..c} x{$a,b}y (a|b)c/*(.) d{,.e}(N) *("$f"|g)
+print <1-3> a<4->b <-> x <5 y <6-7 z
 
 ---
 
@@ -1517,7 +1518,23 @@ print {1..3}{a..c} x{$a,b}y (a|b)c/*(.) d{,.e}(N) *("$f"|g)
       (string
         (variable_ref
           (simple_variable_name)))
-      (glob_pattern))))
+      (glob_pattern)))
+  (command
+    (command_name
+      (word))
+    (glob_pattern)
+    (concatenation
+      (word)
+      (glob_pattern)
+      (word))
+    (glob_pattern)
+    (word)
+    (file_redirect
+      (word))
+    (word)
+    (file_redirect
+      (word))
+    (word)))
 
 ========================
 Conditions joined by operators before a body without a separator
