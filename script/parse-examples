@@ -68,7 +68,10 @@ pin mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6 \
 pin marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174 \
   Completions/_autocomplete__recent_paths \
   Functions/Init/.autocomplete__async \
+  Functions/Init/.autocomplete__compinit \
   Functions/Widgets/.autocomplete__history-search__completion-widget
+pin larkery/zsh-histdb 27b719a993414321135ddaf73f9a4ecf785bd8c5 \
+  sqlite-history.zsh
 pin Allaman/dotfiles dec10c0d84e66daa04bd2dfe059c6f396100424a \
   shell/funcs
 pin henrebotha/dotfiles edc9054000fe671e28aaa17ad05e35e61bfa9b50 \

@@ -15,6 +15,7 @@ enum TokenType {
     VARIABLE_NAME,
     EMPTY_VALUE,
     PRIVATE,
+    FUNCTION_NAMES_START,
     FILE_DESCRIPTOR,
     BLOCK_START,
     BLOCK_END,
@@ -543,7 +544,7 @@ static bool scan_double_parenthesis(TSLexer *lexer) {
 /* ------------------------------- Statements ------------------------------- */
 
 // The longest word that the scanner compares with reserved words
-#define KEYWORD_LENGTH 7
+#define KEYWORD_LENGTH 8
 
 typedef struct {
     char text[KEYWORD_LENGTH];
@@ -614,6 +615,32 @@ static bool scan_private(TSLexer *lexer) {
            (lexer->eof(lexer) || is_one_of(lexer->lookahead, "\n\r;&|)}`#"));
 }
 
+// Whether `()` follows the name just read, or further names in the same line:
+// `a b () { ... }` defines two functions. The names can be reserved words such
+// as `local`, but `time () { ... }` runs an anonymous function.
+static bool precedes_function_parentheses(TSLexer *lexer, const Name *name) {
+    static const char *const WORDS[] = {
+        "function", "time", "coproc", "repeat", "if",   "then", "elif",
+        "else",     "for",  "foreach", "select", "while", "until", "do",
+    };
+    for (unsigned i = 0; i < sizeof(WORDS) / sizeof(WORDS[0]); i++) {
+        if (name_equals(name, WORDS[i]))
+            return false;
+    }
+    for (uint32_t length = 0; length < LOOKAHEAD_LIMIT &&
+                              (is_name_character(lexer->lookahead) ||
+                               is_one_of(lexer->lookahead, " \t-:."));
+         length++) {
+        advance(lexer);
+    }
+    if (lexer->lookahead != '(')
+        return false;
+    advance(lexer);
+    while (is_blank(lexer->lookahead))
+        advance(lexer);
+    return lexer->lookahead == ')';
+}
+
 // Whether a word here would start the body of `if [[ a ]] b`, because it cannot
 // be an argument.
 static inline bool starts_short_body(const bool *valid_symbols) {
@@ -623,6 +650,7 @@ static inline bool starts_short_body(const bool *valid_symbols) {
 
 // A word that starts with a letter, a digit or `_`, where a statement or an
 // argument of a declaration can start. The caller has marked its start.
+// code-gauge-allow cognitiveComplexity -- a list of independent cases
 static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
     Name name = read_name(lexer);
     int32_t c = lexer->lookahead;
@@ -642,6 +670,10 @@ static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[PRIVATE] && name_equals(&name, "private") &&
         is_blank(c)) {
         return scan_private(lexer);
+    }
+    if (valid_symbols[FUNCTION_NAMES_START] && (is_blank(c) || c == '(')) {
+        return precedes_function_parentheses(lexer, &name) &&
+               finish(lexer, FUNCTION_NAMES_START);
     }
     if (!valid_symbols[VARIABLE_NAME])
         return false;
@@ -1489,7 +1521,24 @@ static bool skip_range_bound(TSLexer *lexer) {
     return true;
 }
 
+// With the lexer behind the name in a brace, which can be the start of a bound
+static bool ends_range_bound(TSLexer *lexer, const Name *name) {
+    if (name->length == 0)
+        return skip_range_bound(lexer);
+    return name->is_number || (name->length == 1 && is_letter(name->text[0]));
+}
+
+// With the lexer at the `}` of `{fd}>file`. Blanks can precede the operator.
+static bool scan_descriptor_variable_end(TSLexer *lexer) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+    while (is_blank(lexer->lookahead))
+        advance(lexer);
+    return is_one_of(lexer->lookahead, "<>") && finish(lexer, FILE_DESCRIPTOR);
+}
+
 // With the lexer at `{`.
+// code-gauge-allow cognitiveComplexity -- a list of independent cases
 static bool scan_brace(Scanner *scanner, TSLexer *lexer,
                        const bool *valid_symbols) {
     advance(lexer);
@@ -1505,7 +1554,12 @@ static bool scan_brace(Scanner *scanner, TSLexer *lexer,
     }
     if (!valid_symbols[WORD_BRACE_START])
         return false;
-    if (skip_range_bound(lexer) && lexer->lookahead == '.') {
+    Name name = read_name(lexer);
+    if (name.length > 0 && !name.is_number && lexer->lookahead == '}') {
+        return valid_symbols[FILE_DESCRIPTOR] &&
+               scan_descriptor_variable_end(lexer);
+    }
+    if (ends_range_bound(lexer, &name) && lexer->lookahead == '.') {
         advance(lexer);
         if (lexer->lookahead == '.') {
             advance(lexer);

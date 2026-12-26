@@ -78,6 +78,7 @@ module.exports = grammar({
     sym('variable_name'),
     sym('_empty_value'),
     sym('_private'),
+    sym('_function_names_start'),
     sym('file_descriptor'),
     sym('_block_start'),
     sym('_block_end'),
@@ -197,18 +198,27 @@ module.exports = grammar({
 
     pipeline: ($) => prec.left(3, seq($._pipeline_element, repeat1(seq(choice('|', '|&'), $._pipeline_element)))),
 
-    negated_command: ($) => prec.right(5, seq('!', $._pipeline_element)),
+    // `!` and `coproc` apply to the whole pipeline.
+    negated_command: ($) => prec.right(2, seq('!', optional(choice($._pipeline_element, $.pipeline)))),
 
     timed_command: ($) => prec.right(2, seq('time', optional(choice($._pipeline_element, $.pipeline)))),
 
-    coprocess_statement: ($) => prec.right(5, seq('coproc', field('command', $._pipeline_element))),
+    coprocess_statement: ($) => prec.right(2, seq('coproc', field('command', choice($._pipeline_element, $.pipeline)))),
 
     redirected_statement: ($) =>
       prec.left(
         6,
-        seq(
-          field('body', choice($._unredirected_statement, $.compound_statement)),
-          repeat1(field('redirect', $._redirect))
+        choice(
+          seq(
+            field('body', choice($._unredirected_statement, $.compound_statement)),
+            repeat1(field('redirect', $._redirect))
+          ),
+          // `<file while read line; do ...; done`
+          seq(
+            $._command_prefixes,
+            field('body', choice($._unredirected_statement, $.compound_statement)),
+            repeat(field('redirect', $._redirect))
+          )
         )
       ),
 
@@ -371,7 +381,7 @@ module.exports = grammar({
         'esac'
       ),
 
-    case_item: ($) => seq($._case_arm, $._case_termination),
+    case_item: ($) => seq($._case_arm, $._case_termination, optional(';')),
 
     _last_case_item: ($) => $._case_arm,
 
@@ -402,7 +412,7 @@ module.exports = grammar({
             repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
           ),
           seq(
-            'function',
+            choice('function', sym('_function_names_start')),
             repeat1(endedWord(field('name', $._word))),
             choice(field('body', $._function_body), $._parenthesized_function_rest)
           ),
@@ -440,40 +450,12 @@ module.exports = grammar({
     file_redirect: ($) =>
       choice(
         seq(
-          choice(
-            seq(
-              optional(field('descriptor', sym('file_descriptor'))),
-              choice(
-                '<',
-                '>',
-                '>>',
-                '&>',
-                '&>>',
-                '<&',
-                '>&',
-                '>|',
-                '<>',
-                '>!',
-                '>>|',
-                '>>!',
-                '&>|',
-                '&>!',
-                '&>>|',
-                '&>>!'
-              )
-            ),
-            field('descriptor', alias($._named_descriptor, sym('file_descriptor')))
-          ),
+          optional(field('descriptor', sym('file_descriptor'))),
+          choice('<', '>', '>>', '&>', '&>>', '<&', '>&', '>|', '<>', '>!', '>>|', '>>!', '&>|', '&>!', '&>>|', '&>>!'),
           endedWord(field('destination', $._word))
         ),
-        seq(optional(field('descriptor', sym('file_descriptor'))), choice('<&-', '>&-')),
-        field('descriptor', alias($._closed_named_descriptor, sym('file_descriptor')))
+        seq(optional(field('descriptor', sym('file_descriptor'))), choice('<&-', '>&-'))
       ),
-
-    _named_descriptor: () =>
-      token(seq(/\{[A-Za-z_][A-Za-z0-9_]*\}/, choice('<>', '>>|', '>>!', '>>', '>|', '>!', '<&', '>&', '<', '>'))),
-
-    _closed_named_descriptor: () => token(seq(/\{[A-Za-z_][A-Za-z0-9_]*\}/, choice('<&-', '>&-'))),
 
     herestring_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', endedWord($._word)),
 

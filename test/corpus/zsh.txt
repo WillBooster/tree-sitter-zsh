@@ -2013,3 +2013,173 @@ g "$h:pull" "$h:t"
       (variable_ref
         (simple_variable_name)
         (expansion_modifier)))))
+
+========================
+Negated and background pipelines
+========================
+
+if ! list | match x; then a; fi
+! time a | b || c
+coproc a | b
+!
+{ ! }
+
+---
+
+(program
+  (if_statement
+    (negated_command
+      (pipeline
+        (command
+          (command_name
+            (word)))
+        (command
+          (command_name
+            (word))
+          (word))))
+    (command
+      (command_name
+        (word))))
+  (list
+    (negated_command
+      (timed_command
+        (pipeline
+          (command
+            (command_name
+              (word)))
+          (command
+            (command_name
+              (word))))))
+    (command
+      (command_name
+        (word))))
+  (coprocess_statement
+    (pipeline
+      (command
+        (command_name
+          (word)))
+      (command
+        (command_name
+          (word)))))
+  (negated_command)
+  (compound_statement
+    (negated_command)))
+
+========================
+Redirections before compound statements
+========================
+
+<in while read x; do a; done
+2>out <in {
+  a
+}
+<in (a) >out | b
+
+---
+
+(program
+  (redirected_statement
+    (file_redirect
+      (word))
+    (while_statement
+      (command
+        (command_name
+          (word))
+        (word))
+      (do_group
+        (command
+          (command_name
+            (word))))))
+  (redirected_statement
+    (file_redirect
+      (file_descriptor)
+      (word))
+    (file_redirect
+      (word))
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (pipeline
+    (redirected_statement
+      (file_redirect
+        (word))
+      (subshell
+        (command
+          (command_name
+            (word))))
+      (file_redirect
+        (word)))
+    (command
+      (command_name
+        (word)))))
+
+========================
+Functions with several names or the name of a reserved word
+========================
+
+one two-b () { a }
+local () { a }
+export name() { a }
+time () { a }
+
+---
+
+(program
+  (function_definition
+    (word)
+    (word)
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (word)
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (word)
+    (word)
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (timed_command
+    (function_definition
+      (compound_statement
+        (command
+          (command_name
+            (word)))))))
+
+========================
+Blanks after a descriptor variable and a semicolon after a case item
+========================
+
+exec {fd} <in {out}>&-
+case a in
+  b) c ;;;
+  d) ;;
+esac
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (file_redirect
+      (file_descriptor)
+      (word))
+    (file_redirect
+      (file_descriptor)))
+  (case_statement
+    (word)
+    (case_item
+      (word)
+      (command
+        (command_name
+          (word))))
+    (case_item
+      (word))))

@@ -1735,6 +1735,10 @@
             "named": true
           },
           {
+            "type": "pipeline",
+            "named": true
+          },
+          {
             "type": "redirected_statement",
             "named": true
           },
@@ -4962,7 +4966,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "c_style_for_statement",
@@ -5006,6 +5010,10 @@
         },
         {
           "type": "negated_command",
+          "named": true
+        },
+        {
+          "type": "pipeline",
           "named": true
         },
         {
@@ -5610,7 +5618,7 @@
       },
       "redirect": {
         "multiple": true,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "file_redirect",
@@ -5626,6 +5634,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "variable_assignment",
+          "named": true
+        }
+      ]
     }
   },
   {
