@@ -74,6 +74,8 @@ pin larkery/zsh-histdb 27b719a993414321135ddaf73f9a4ecf785bd8c5 \
   sqlite-history.zsh
 pin Allaman/dotfiles dec10c0d84e66daa04bd2dfe059c6f396100424a \
   shell/funcs
+pin fkokosinski/dotfiles 63e97552b86dac5ae970aa5e14ebe31ceabf5682 \
+  zsh/.zshrc
 pin henrebotha/dotfiles edc9054000fe671e28aaa17ad05e35e61bfa9b50 \
   dot_config/zsh/executable_prompt.zsh
 pin psprint/zsh-sweep fa63bc765649fb054137fb64a585071cedd21af3 \
