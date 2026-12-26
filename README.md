@@ -34,8 +34,8 @@ a problem, include the repository, commit, file, line and license of an example 
 ### JavaScript
 
 Install the grammar and the WillBooster runtime together. The grammar accepts runtime versions in the range
-`^33.4.0 || ^34.0.0 || ^36.0.3 || ^38.0.0 || ^47.0.0 || ^52.0.2 || >=55.0.0`
-and is tested with 55.0.0.
+`>=56.0.0`
+and is tested with 58.0.4.
 
 ```sh
 npm install @willbooster/tree-sitter-zsh @willbooster/web-tree-sitter
@@ -75,7 +75,7 @@ Use the [WillBooster runtime](https://crates.io/crates/willbooster-tree-sitter) 
 external scanner with a C11 compiler.
 
 ```sh
-cargo add willbooster-tree-sitter@55.0.0 --rename tree-sitter
+cargo add willbooster-tree-sitter@58.0.4 --rename tree-sitter
 cargo add willbooster-tree-sitter-zsh --rename tree-sitter-zsh
 ```
 

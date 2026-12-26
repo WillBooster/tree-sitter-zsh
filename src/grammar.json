@@ -4981,67 +4981,8 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "flags",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "expansion_flags"
-                      }
-                    },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "style",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "expansion_style"
-                          }
-                        },
-                        {
-                          "type": "BLANK"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "SEQ",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "style",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "expansion_style"
-                      }
-                    },
-                    {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "FIELD",
-                          "name": "flags",
-                          "content": {
-                            "type": "SYMBOL",
-                            "name": "expansion_flags"
-                          }
-                        },
-                        {
-                          "type": "BLANK"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_expansion_prefix"
             },
             {
               "type": "BLANK"
@@ -5093,6 +5034,69 @@
           },
           "named": false,
           "value": "}"
+        }
+      ]
+    },
+    "_expansion_prefix": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "flags",
+              "content": {
+                "type": "SYMBOL",
+                "name": "expansion_flags"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "style",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "expansion_style"
+                  }
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "style",
+              "content": {
+                "type": "SYMBOL",
+                "name": "expansion_style"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "flags",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "expansion_flags"
+                  }
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
         }
       ]
     },

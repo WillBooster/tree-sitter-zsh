@@ -798,12 +798,7 @@ module.exports = grammar({
     expansion: ($) =>
       seq(
         alias(sym('_expansion_start'), '${'),
-        optional(
-          choice(
-            seq(field('flags', $.expansion_flags), optional(field('style', sym('expansion_style')))),
-            seq(field('style', sym('expansion_style')), optional(field('flags', $.expansion_flags)))
-          )
-        ),
+        optional($._expansion_prefix),
         optional(
           choice(
             $._expansion_name,
@@ -815,6 +810,12 @@ module.exports = grammar({
           )
         ),
         alias(sym('_expansion_end'), '}')
+      ),
+
+    _expansion_prefix: ($) =>
+      choice(
+        seq(field('flags', $.expansion_flags), optional(field('style', sym('expansion_style')))),
+        seq(field('style', sym('expansion_style')), optional(field('flags', $.expansion_flags)))
       ),
 
     expansion_flags: () => token.immediate(/\(([^()]|\(([^()]|\(([^()]|\([^()]*\))*\))*\))+\)/),
