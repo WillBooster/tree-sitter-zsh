@@ -650,7 +650,7 @@ static inline bool starts_short_body(const bool *valid_symbols) {
 
 // A word that starts with a letter, a digit or `_`, where a statement or an
 // argument of a declaration can start. The caller has marked its start.
-// code-gauge-allow cognitiveComplexity -- a list of independent cases
+// code-gauge-allow functionCognitiveComplexity -- a list of independent cases
 static bool scan_name(TSLexer *lexer, const bool *valid_symbols) {
     Name name = read_name(lexer);
     int32_t c = lexer->lookahead;
@@ -1538,7 +1538,7 @@ static bool scan_descriptor_variable_end(TSLexer *lexer) {
 }
 
 // With the lexer at `{`.
-// code-gauge-allow cognitiveComplexity -- a list of independent cases
+// code-gauge-allow functionCognitiveComplexity -- a list of independent cases
 static bool scan_brace(Scanner *scanner, TSLexer *lexer,
                        const bool *valid_symbols) {
     advance(lexer);
