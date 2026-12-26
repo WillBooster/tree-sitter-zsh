@@ -1787,7 +1787,7 @@ Arithmetic operands of numeric tests
 Subscripts as text without a blank or a leading number
 ========================
 
-a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $b[!x] $b[x-1] $b[$c,$d] $b[1-x] $b[x - y] $b[-1,x] $b[-$c]
+a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $b[!x] $b[x-1] $b[$c,$d] $b[1-x] ${b[x - y]} $b[-1,x] $b[-$c]
 
 ---
 
@@ -1846,7 +1846,7 @@ a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $
       (binary_expression
         (number)
         (word)))
-    (variable_ref
+    (expansion
       (simple_variable_name)
       (binary_expression
         (word)
