@@ -68,9 +68,14 @@ pin mattmc3/antidote 1d7b9e616275b2af9f1dc0126acbc237a7784de6 \
 pin marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174 \
   Completions/_autocomplete__recent_paths \
   Functions/Init/.autocomplete__async \
+  Functions/Init/.autocomplete__compinit \
   Functions/Widgets/.autocomplete__history-search__completion-widget
+pin larkery/zsh-histdb 27b719a993414321135ddaf73f9a4ecf785bd8c5 \
+  sqlite-history.zsh
 pin Allaman/dotfiles dec10c0d84e66daa04bd2dfe059c6f396100424a \
   shell/funcs
+pin fkokosinski/dotfiles 63e97552b86dac5ae970aa5e14ebe31ceabf5682 \
+  zsh/.zshrc
 pin henrebotha/dotfiles edc9054000fe671e28aaa17ad05e35e61bfa9b50 \
   dot_config/zsh/executable_prompt.zsh
 pin psprint/zsh-sweep fa63bc765649fb054137fb64a585071cedd21af3 \
@@ -93,7 +98,8 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Functions/Misc/zmv \
   Functions/Misc/zrecompile \
   Functions/Zle/bracketed-paste-magic \
-  Functions/Zle/select-bracketed
+  Functions/Zle/select-bracketed \
+  Test/ztst.zsh
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
   wsfun.zsh \
   wsedit.zsh
@@ -108,7 +114,8 @@ pin gordolio/shell-config 0de84672ac5595ee2279e843afbbe6d290cb39d7 \
 pin romkatv/zsh-bench 28b1b1bc888159f0a2cf50f9d29381758341aba1 \
   configs/minimal/skel/.zsh/keys.zsh \
   configs/zsh-launchpad/skel/.zshrc \
-  dbg/replay
+  dbg/replay \
+  internal/-zb-benchmark-input
 pin mnml-theme/prompt adb43c7d669e948e701a40f7322c4eda65b11dcf \
   mnml.zsh
 pin sampersand/sampshell 22832a0de3354979df597ee412a480f39649823b \
@@ -122,7 +129,8 @@ pin zplug/zplug cc6906ea7ea18a5058e8b4862d4086148434ddde \
   autoload/commands/__clean__ \
   base/utils/releases.zsh
 pin spaceship-prompt/spaceship-prompt ef7f71da63075ac5f842babfe11d9d8a5184feb4 \
-  sections/uv.zsh
+  sections/uv.zsh \
+  tests/package_gradle.test.zsh
 pin zimfw/zimfw f6a7d2c555639be5bf18c28784a28dda896a58b9 \
   zimfw.zsh
 pin zimfw/environment d4bceaa3da89cd819843334dba1a5bf7dc137e14 \
@@ -146,7 +154,7 @@ pin zdharma-continuum/zinit 2cfdb49d2acd74d5c1f7f57e69974d881784b5ec \
   find "$work/prezto" -type f \( -name '*.zsh' -o -path '*/functions/*' -o -path '*/runcoms/z*' \)
   find "$work/powerlevel10k" -type f \( -name '*.zsh' -o -name '*.zsh-theme' -o -name 'prompt_*_setup' \)
   find "$work/zsh-autosuggestions" -type f -name '*.zsh' ! -path '*/spec/*'
-  printf '%s\n' "$work/0xmachos-dotfiles/tests/jump" "$work/mmcclimon-dotfiles/zsh/prompt.zsh"
+  printf '%s\n' "$work/ohmyzsh/plugins/scd/scd" "$work/0xmachos-dotfiles/tests/jump" "$work/mmcclimon-dotfiles/zsh/prompt.zsh"
   cat "$work/pinned"
 } | sort > "$work/files"
 
