@@ -464,8 +464,8 @@ typedef struct {
     int32_t first; // the first two characters inside
     int32_t second;
     bool closed;
-    bool is_empty; // holds only blanks
-    bool has_blank;
+    bool is_empty;      // holds only blanks
+    bool has_blank;     // a blank outside expansions
     bool has_bar;       // a `|` outside nested groups
     bool has_group;     // a nested group
     bool has_expansion; // an expansion or a quote
@@ -476,6 +476,7 @@ typedef struct {
 static Group read_group(TSLexer *lexer, int32_t open, int32_t close) {
     Group group = {.is_empty = true};
     uint32_t depth = 1;
+    uint32_t expansion_depth = 0; // brackets that are open since a `$(` or `${`
     for (uint32_t length = 0; !lexer->eof(lexer) && length < LOOKAHEAD_LIMIT;
          length++) {
         int32_t c = lexer->lookahead;
@@ -492,8 +493,18 @@ static Group read_group(TSLexer *lexer, int32_t open, int32_t close) {
         }
         advance(lexer);
         if (is_space(c)) {
-            group.has_blank = true;
+            group.has_blank |= expansion_depth == 0;
             continue;
+        }
+        if (expansion_depth > 0) {
+            if (c == '(' || c == '{')
+                expansion_depth++;
+            else if (c == ')' || c == '}')
+                expansion_depth--;
+            if (expansion_depth == 1)
+                expansion_depth = 0;
+        } else if (c == '$' && is_one_of(lexer->lookahead, "({")) {
+            expansion_depth = 1;
         }
         if (c == close && --depth == 0) {
             group.closed = true;
@@ -683,8 +694,14 @@ static bool scan_block_end(Scanner *scanner, TSLexer *lexer,
     // Only on the same line: on a later line an `else` belongs to an enclosing
     // `if ... then ... else`.
     if (valid_symbols[BLOCK_ELSE]) {
-        while (is_blank(lexer->lookahead))
+        while (is_blank(lexer->lookahead) || lexer->lookahead == '\\') {
+            bool continues_line = lexer->lookahead == '\\';
             advance(lexer);
+            if (continues_line && lexer->lookahead != '\n')
+                return true;
+            if (continues_line)
+                advance(lexer);
+        }
         if (lexer->lookahead == 'e') {
             Name name = read_name(lexer);
             if (ends_word(lexer) || is_one_of(lexer->lookahead, "{[")) {
@@ -836,7 +853,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
         advance(lexer);
         repeats = true;
     }
-    if (is_one_of(lexer->lookahead, "aAcehlpPqQrtuxG&")) {
+    if (is_one_of(lexer->lookahead, "aAcehlPqQrtu&")) {
         bool takes_count = is_one_of(lexer->lookahead, "ht");
         advance(lexer);
         while (takes_count && is_digit(lexer->lookahead)) {
@@ -956,7 +973,7 @@ static bool skip_subscript_part(TSLexer *lexer, uint32_t *length) {
 // Whether the text up to `]` is a key or a pattern rather than arithmetic: a
 // character that no arithmetic operand or operator starts with, a blank between
 // two operands, or a name with a dot or a hash.
-static Subscript read_subscript(TSLexer *lexer) {
+static Subscript read_subscript(TSLexer *lexer, bool in_string) {
     int32_t first = lexer->lookahead;
     if (first == '(') { // flags or arithmetic
         advance(lexer);
@@ -1015,8 +1032,19 @@ static Subscript read_subscript(TSLexer *lexer) {
                 advance(lexer);
                 is_arithmetic |= lexer->lookahead == '#';
             }
-            if (!skip_subscript_part(lexer, &length))
+            if (c == '"' && in_string) {
+                // This quote ends the string. The bracket can close behind it
+                // only in the same word, as in "$a["key"]".
+                advance(lexer);
+                while (lexer->lookahead != '"') {
+                    if (ends_word(lexer) || ++length > LOOKAHEAD_LIMIT)
+                        return UNCLOSED_SUBSCRIPT;
+                    advance(lexer);
+                }
+                advance(lexer);
+            } else if (!skip_subscript_part(lexer, &length)) {
                 return UNCLOSED_SUBSCRIPT;
+            }
             last = EXPANSION;
             continue;
         }
@@ -1074,7 +1102,7 @@ static Subscript read_subscript(TSLexer *lexer) {
 static bool scan_subscript_start(Scanner *scanner, TSLexer *lexer) {
     lexer->mark_end(lexer);
     advance(lexer);
-    Subscript subscript = read_subscript(lexer);
+    Subscript subscript = read_subscript(lexer, current(scanner) == CTX_STRING);
     if (subscript == UNCLOSED_SUBSCRIPT)
         return false;
     bool is_text = subscript == TEXT_SUBSCRIPT;

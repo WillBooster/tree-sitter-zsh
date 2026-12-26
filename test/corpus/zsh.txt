@@ -1969,3 +1969,73 @@ a ${b:gs_x_y_} "$#{c}" ${b:_c}
       (expansion_substring
         (simple_variable_name)
         (word)))))
+
+========================
+Constructs that end behind a blank, a quote or a line continuation
+========================
+
+a() { for b in {1..$(( c - 1 ))}; do d; done }
+b=" $c[1]["
+d="]e$f["g"]"
+if (( a )) { b } \
+else { c }
+g "$h:pull" "$h:t"
+
+---
+
+(program
+  (function_definition
+    (word)
+    (compound_statement
+      (for_statement
+        (simple_variable_name)
+        (concatenation
+          (word)
+          (word)
+          (arithmetic_expansion
+            (binary_expression
+              (word)
+              (number)))
+          (word))
+        (do_group
+          (command
+            (command_name
+              (word)))))))
+  (variable_assignment
+    (variable_name)
+    (string
+      (string_content)
+      (variable_ref
+        (simple_variable_name)
+        (number))
+      (string_content)))
+  (variable_assignment
+    (variable_name)
+    (string
+      (string_content)
+      (variable_ref
+        (simple_variable_name)
+        (string
+          (string_content)))))
+  (if_statement
+    (test_command
+      (word))
+    (compound_statement
+      (command
+        (command_name
+          (word)))
+      (else_clause
+        (command
+          (command_name
+            (word))))))
+  (command
+    (command_name
+      (word))
+    (string
+      (variable_ref
+        (simple_variable_name))
+      (string_content))
+    (string
+      (variable_ref
+        (simple_variable_name)
+        (expansion_modifier)))))
