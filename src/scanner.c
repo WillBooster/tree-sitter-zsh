@@ -772,7 +772,7 @@ static bool scan_expansion_style(Scanner *scanner, TSLexer *lexer) {
         bool is_length =
             current(scanner) == CTX_PARAMETER
                 ? is_name_character(c) || is_one_of(c, "*@#?$!-{(\"'^=~+")
-                : is_name_character(c) || is_one_of(c, "*@{");
+                : is_name_character(c) || is_one_of(c, "*@");
         return finish(lexer, is_length ? EXPANSION_STYLE : HASH_PARAMETER);
     }
     if (!is_one_of(lexer->lookahead, "=~^+"))
@@ -859,7 +859,7 @@ static bool scan_modifier(Scanner *scanner, TSLexer *lexer,
         return false;
     advance(lexer);
     int32_t delimiter = lexer->lookahead;
-    if (lexer->eof(lexer) || is_name_character(delimiter) ||
+    if (lexer->eof(lexer) || is_letter(delimiter) || is_digit(delimiter) ||
         is_space(delimiter) || delimiter == '}') {
         return false;
     }
@@ -970,8 +970,8 @@ static Subscript read_subscript(TSLexer *lexer) {
     bool after_blank = false;
     bool is_ternary = false;
     // Joined names and options are keys, as in `zle-line-init`, `fg-$color`,
-    // `$user/$name`, `$keymap+$widget` and `-x`. A comma or a length makes them
-    // arithmetic, as in `-n,-1` and `end-$#prefix`.
+    // `$user/$name`, `$keymap+$widget`, `-x` and `+1`. A comma or a length
+    // makes them arithmetic, as in `-n,-1` and `end-$#prefix`.
     bool is_key = false;
     bool is_arithmetic = false;
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
@@ -1002,8 +1002,9 @@ static Subscript read_subscript(TSLexer *lexer) {
                 advance(lexer);
                 if (last == OPERATOR) {
                     last = !is_name ? EXPANSION : is_digit(c) ? NUMBER : NAME;
-                } else if (last == NUMBER && !is_digit(c) && c != '_') {
-                    // `16#ff`, `0xff` and `1e3`, but not the key `7za`
+                } else if (last == NUMBER && !is_digit(c)) {
+                    // `16#ff`, `0xff` and `1e3`, but not the keys `7za` and
+                    // `1_2`
                     if (!is_one_of(c, "#xXeE"))
                         return TEXT_SUBSCRIPT;
                     last = EXPANSION;
@@ -1025,9 +1026,18 @@ static Subscript read_subscript(TSLexer *lexer) {
         }
         is_ternary |= c == '?';
         advance(lexer);
-        is_arithmetic |= c == ',';
+        if (c == ',') {
+            // `$i,name` is a key of a table, `first,last` and `$i,$j` are
+            // ranges.
+            bool is_table_key =
+                last == EXPANSION && !is_blank_before && starts_name(lexer);
+            is_key |= is_table_key;
+            is_arithmetic |= !is_table_key;
+        }
         if (last == OPERATOR) {
-            is_key |= length == 0 && is_one_of(c, "+-") && starts_name(lexer);
+            is_key |=
+                length == 0 && (c == '+' ? lexer->lookahead != '+'
+                                         : c == '-' && starts_name(lexer));
         } else if (c == '*' && lexer->lookahead == '_') {
             return TEXT_SUBSCRIPT; // `keycap_*_unqualified`
         } else if (!is_blank_before && last != NUMBER) {

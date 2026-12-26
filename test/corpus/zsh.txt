@@ -1787,7 +1787,7 @@ Arithmetic operands of numeric tests
 Subscripts with joined names as keys
 ========================
 
-a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[c_*_d] $b[x-1] $b[++x] $b[x-$#c] $b[1-x] $b[x - y] $b[-n,-1] $b[-n,--name] $b[!x] $b[$c+$d] $b[$c+1]
+a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[c_*_d] $b[x-1] $b[++x] $b[x-$#c] $b[1-x] $b[x - y] $b[-n,-1] $b[-n,--name] $b[!x] $b[$c+$d] $b[$c+1] $b[+1] $b[1_2] $b[$c,d] $b[$c,$d]
 
 ---
 
@@ -1881,7 +1881,25 @@ a $b[zle-line-init] $b[-R] $b[--log-driver] $b[+M] $b[fg-$c] $b[$d/$e] $b[-] $b[
       (binary_expression
         (variable_ref
           (simple_variable_name))
-        (number)))))
+        (number)))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (concatenation
+        (variable_ref
+          (simple_variable_name))
+        (word)))
+    (variable_ref
+      (simple_variable_name)
+      (variable_ref
+        (simple_variable_name))
+      (variable_ref
+        (simple_variable_name)))))
 
 ========================
 Single quotes in patterns inside double quotes
@@ -1926,3 +1944,28 @@ e
   (command
     (command_name
       (word))))
+
+========================
+Underscores as delimiters and braces after an argument count
+========================
+
+a ${b:gs_x_y_} "$#{c}" ${b:_c}
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (expansion
+      (expansion_with_modifier
+        (simple_variable_name)
+        (expansion_modifier)))
+    (string
+      (variable_ref
+        (special_variable_name))
+      (string_content))
+    (expansion
+      (expansion_substring
+        (simple_variable_name)
+        (word)))))

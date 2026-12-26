@@ -69,6 +69,10 @@ pin marlonrichert/zsh-autocomplete 750cf53b56a2484ae2a3ab8892098d29b2755174 \
   Completions/_autocomplete__recent_paths \
   Functions/Init/.autocomplete__async \
   Functions/Widgets/.autocomplete__history-search__completion-widget
+pin henrebotha/dotfiles edc9054000fe671e28aaa17ad05e35e61bfa9b50 \
+  dot_config/zsh/executable_prompt.zsh
+pin psprint/zsh-sweep fa63bc765649fb054137fb64a585071cedd21af3 \
+  bin/zsweep
 pin joknarf/complete-ng a21aa84f0ff33d46f8847e528d923517b14fa775 \
   complete-ng.plugin.zsh
 pin jeffreytse/zsh-vi-mode ae82b815984f31cf40ce3549fa80e49b3a6ba82f \
