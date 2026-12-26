@@ -362,7 +362,7 @@
         ]
       },
       "operator": {
-        "multiple": false,
+        "multiple": true,
         "required": true,
         "types": [
           {
@@ -482,7 +482,23 @@
             "named": false
           },
           {
+            "type": "arithmetic_expansion",
+            "named": true
+          },
+          {
+            "type": "command_substitution",
+            "named": true
+          },
+          {
+            "type": "expansion",
+            "named": true
+          },
+          {
             "type": "test_operator",
+            "named": true
+          },
+          {
+            "type": "variable_ref",
             "named": true
           },
           {

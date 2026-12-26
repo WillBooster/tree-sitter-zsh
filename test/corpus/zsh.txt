@@ -2183,3 +2183,57 @@ esac
           (word))))
     (case_item
       (word))))
+
+========================
+Arithmetic operators in expansions
+========================
+
+(( $a $operator $b ))
+echo $(( $a $rest )) $(( [$base] a ))
+
+---
+
+(program
+  (test_command
+    (binary_expression
+      (variable_ref
+        (simple_variable_name))
+      (variable_ref
+        (simple_variable_name))
+      (variable_ref
+        (simple_variable_name))))
+  (command
+    (command_name
+      (word))
+    (arithmetic_expansion
+      (binary_expression
+        (variable_ref
+          (simple_variable_name))
+        (variable_ref
+          (simple_variable_name))))
+    (arithmetic_expansion
+      (arithmetic_base)
+      (word))))
+
+========================
+Subscripts of expansions over several lines
+========================
+
+echo ${a[(r)x
+  y]} ${a[
+  1
+]}
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (expansion
+      (simple_variable_name)
+      (zsh_array_subscript_flags)
+      (word))
+    (expansion
+      (simple_variable_name)
+      (number))))

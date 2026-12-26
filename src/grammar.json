@@ -4064,6 +4064,56 @@
               }
             ]
           }
+        },
+        {
+          "type": "PREC_RIGHT",
+          "value": 7,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "left",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_arithmetic_expression"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operator",
+                "content": {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_expansion"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_word_end"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "right",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_arithmetic_expression"
+                    }
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -5957,7 +6007,7 @@
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "\\[##?[0-9]*(_[0-9]*)?\\]"
+        "value": "\\[[^\\]\\r\\n]*\\]"
       }
     },
     "comment": {
