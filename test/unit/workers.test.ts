@@ -28,6 +28,6 @@ test.each(Object.keys(configs))('parses Zsh globs from precompiled modules in %s
     .getWorker(name)
     .fetch('http://localhost/', { method: 'POST', body: 'print **/*.log(.N)\n' });
   expect(await response.text()).toBe(
-    '(program (command name: (command_name (word)) argument: (glob_pattern qualifier: (zsh_glob_qualifier))))'
+    '(program (command name: (command_name (word)) argument: (concatenation (glob_pattern) (zsh_glob_qualifier))))'
   );
 });

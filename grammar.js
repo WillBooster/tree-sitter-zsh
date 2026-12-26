@@ -12,60 +12,29 @@ const { grammar, alias, choice, field, optional, prec, repeat, repeat1, seq, sym
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
 /** @typedef {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} RuleOrLiteral */
-/** @typedef {[operator: RuleOrLiteral, precedence: number, associativity?: 'left' | 'right'][]} OperatorTable */
 
-const SPECIAL_CHARACTERS = [
-  "'",
-  '"',
-  '<',
-  '>',
-  '{',
-  '}',
-  '[',
-  ']',
-  '(',
-  ')',
-  '`',
-  '$',
-  '|',
-  '&',
-  ';',
-  '\\',
-  ':',
-  String.raw`\s`,
-];
+// Characters that end a run of plain text in a word
+const WORD_BREAKS = String.raw`\s'"<>{}\[\]()\x60$|&;*?\\`;
 
-// Glob qualifier body, see zsh_glob_qualifier. Kept deliberately simple
-// (an exact per-qualifier regex made `generate` run for over 30 minutes):
-// anything but blanks, ( ) | ; &, with quoted sections and [..] read whole.
-// The first character isn't ':' so that (:h) (:t:r) stay zsh_glob_modifier.
-const GLOB_QUALIFIER_BODY =
-  /([^()\s|;&'"\u005B\]:]|'[^']*'|"[^"]*"|\[[^\]\n]*\])([^()\s|;&'"\u005B\]]|'[^']*'|"[^"]*"|\[[^\]\n]*\])*/;
+const PLAIN_CHARACTER = new RegExp(`[^${WORD_BREAKS}]`);
+// Braces without a comma or a range are literal: `{}`, `@{upstream}`.
+const LITERAL_BRACES = new RegExp(`\\{[^,.${WORD_BREAKS}]*\\}`);
 
+const GLOB_OPERATOR = choice(
+  /[*?]/,
+  // oxlint-disable-next-line no-useless-escape -- Tree-sitter's regex parser requires the escaped opening bracket.
+  /\[[!^]?\]?(\[:[a-z]+:\]|\\.|[^\[\]\\\s'"$`])*\]/,
+  /<[0-9]*-[0-9]*>/,
+  /\{[^{}\s'"$`]*,[^{}\s'"$`]*\}/
+);
+const GLOB_ALTERNATIVES = /\([^()|\s'"$`]*(\|[^()|\s'"$`]*)+\)/;
+
+// Unlike C, Zsh binds shifts and bitwise operators tighter than `**`: `1 << 3 - 1` is 7.
 const PREC = {
-  UPDATE: 0,
   ASSIGN: 1,
   TERNARY: 2,
   LOGICAL_OR: 3,
   LOGICAL_AND: 4,
-  BITWISE_OR: 5,
-  BITWISE_XOR: 6,
-  BITWISE_AND: 7,
-  EQUALITY: 8,
-  COMPARE: 9,
-  TEST: 10,
-  UNARY: 11,
-  SHIFT: 12,
-  ADD: 13,
-  MULTIPLY: 14,
-  EXPONENT: 15,
-  PREFIX: 17,
-  POSTFIX: 18,
-};
-
-// Unlike C, Zsh binds shifts and bitwise operators tighter than `**`: `1 << 3 - 1` is 7.
-const ARITHMETIC_PREC = {
-  ...PREC,
   EQUALITY: 5,
   COMPARE: 6,
   ADD: 7,
@@ -75,749 +44,200 @@ const ARITHMETIC_PREC = {
   BITWISE_XOR: 11,
   BITWISE_AND: 12,
   SHIFT: 13,
+  PREFIX: 17,
+  POSTFIX: 18,
 };
 
-const OPERATOR_TABLES = {
-  FULL: operatorTable('expression'),
-  ARITHMETIC: operatorTable('arithmetic'),
-};
+/** @type {[operators: string[], precedence: number, associativity?: 'left' | 'right'][]} */
+const ARITHMETIC_OPERATORS = [
+  [['=', '+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '^=', '|=', '&&=', '||='], PREC.ASSIGN, 'right'],
+  [['||'], PREC.LOGICAL_OR],
+  [['&&'], PREC.LOGICAL_AND],
+  [['==', '!='], PREC.EQUALITY],
+  [['<', '>', '<=', '>='], PREC.COMPARE],
+  [['+', '-'], PREC.ADD],
+  [['*', '/', '%'], PREC.MULTIPLY],
+  [['**'], PREC.EXPONENT, 'right'],
+  [['|'], PREC.BITWISE_OR],
+  [['^'], PREC.BITWISE_XOR],
+  [['&'], PREC.BITWISE_AND],
+  [['<<', '>>'], PREC.SHIFT],
+];
 
 // oxlint-disable-next-line unicorn/prefer-module -- Tree-sitter loads grammar.js as CommonJS.
 module.exports = grammar({
   name: 'zsh',
 
-  conflicts: ($) => [
-    [$._condition],
-    [$._expression, $.command_name],
-    [$.command, $.variable_assignments],
-    [$._short_function_body, $.command],
-    [$._short_function_body, $.command, $.variable_assignments],
-    [$.redirected_statement, $.command],
-    [$._expression, $._regex_match_literal],
-    [$._regex_match_literal, $._expansion_or_variable],
-  ],
-
-  inline: ($) => [
-    $._statement,
-    $._simple_statement,
-    $._statement_or_comment,
-    $._terminator,
-    $._literal,
-    $._terminated_statement,
-    $._maybe_terminated_statement,
-    $._primary_expression,
-    $._simple_variable_name,
-    $._special_variable_name,
-    $._statement_not_subshell,
-    $._statement_not_assignment,
-    $._redirect,
-    $._word_or_word_with_colon,
-    $._function_name_piece,
-  ],
-
   // Keep this list in the same order as enum TokenType in src/scanner.c.
   externals: () => [
+    sym('_concat'),
+    sym('_word_end'),
+    sym('_newline'),
+    sym('_short_body_start'),
+    sym('_in_after_newline'),
+    sym('variable_name'),
+    sym('_empty_value'),
+    sym('_private'),
+    sym('file_descriptor'),
+    sym('_block_start'),
+    sym('_block_end'),
+    sym('_block_else'),
+    sym('_block_elif'),
+    sym('_case_open'),
+    sym('_case_pattern_start'),
     sym('heredoc_start'),
-    sym('simple_heredoc_body'),
-    sym('_heredoc_body_beginning'),
+    sym('_indented_heredoc_start'),
+    sym('_heredoc_body_start'),
     sym('heredoc_content'),
     sym('heredoc_end'),
-    sym('file_descriptor'),
-    sym('_empty_value'),
-    sym('_concat'),
-    sym('_concat_regex'),
-    sym('variable_name'),
-    sym('simple_variable_name'),
-    sym('special_variable_name'),
-    sym('test_operator'),
-    sym('regex'),
-    sym('_regex_no_slash'),
-    sym('_regex_no_space'),
-    sym('_expansion_word'),
-    sym('extglob_pattern'),
-    sym('_raw_dollar'),
-    sym('_bare_dollar'),
-    sym('_peek_bare_dollar'),
-    sym('_brace_start'),
-    sym('_brace_expr_start'),
-    sym('_immediate_double_hash'),
-    sym('_array_star_token'),
-    sym('_array_at_token'),
-    '}', // CLOSING_BRACE
-    ']', // CLOSING_BRACKET
-    ')', // CLOSING_PAREN
-    '))', // CLOSING_DOUBLE_PAREN
-    '<<', // HEREDOC_ARROW
-    '<<-', // HEREDOC_ARROW_DASH
-    '<<<', // HERESTRING
-    sym('_hash_pattern'),
-    sym('_double_hash_pattern'),
-    sym('_enter_pattern'),
-    sym('_pattern_start'),
-    sym('_pattern_suffix_start'),
-    /\n/, // NEWLINE
-    '(', // OPENING_PAREN
-    '((', // DOUBLE_OPENING_PAREN
-    '[',
-    '[[',
-    sym('escaped_open_paren'),
-    sym('escaped_close_paren'),
-    ']]',
-    'esac',
-    sym('_zsh_extended_glob_flags'),
-    '"',
-    "'",
-    '`',
+    sym('_glob_group'),
+    sym('zsh_glob_qualifier'),
+    sym('zsh_glob_modifier'),
+    sym('zsh_extended_glob_flags'),
+    sym('_brace_range_start'),
+    sym('_word_brace_start'),
+    sym('_word_brace_end'),
+    sym('_string_start'),
+    sym('_string_end'),
+    sym('_backquote_start'),
+    sym('_backquote_end'),
+    sym('_process_start'),
+    sym('_dollar'),
+    sym('_literal_dollar'),
+    sym('_expansion_start'),
+    sym('_expansion_end'),
+    sym('_command_start'),
+    sym('_command_end'),
+    sym('_arithmetic_expansion_start'),
+    sym('_bracket_arithmetic_start'),
+    sym('expansion_style'),
+    sym('_hash_parameter'),
+    sym('default_operator'),
+    sym('pattern_operator'),
+    sym('substitute_operator'),
+    sym('_substitute_separator'),
+    sym('array_operator'),
+    sym('_substring_operator'),
+    sym('_modifier'),
+    sym('_modifier_substitute_start'),
+    sym('_modifier_substitute_end'),
+    sym('_subscript_start'),
+    sym('_subscript_text_start'),
+    sym('_subscript_end'),
     sym('_subscript_flags'),
     sym('_subscript_pattern_flags'),
-    sym('_subscript_pattern_word'),
-    sym('_subscript_pattern_glob'),
-    sym('_default_word'),
-    sym('_test_pattern_word'),
-    sym('_test_pattern_glob'),
-    sym('_arithmetic_word'),
+    sym('array_star'),
+    sym('array_at'),
+    sym('_arithmetic_command_start'),
+    sym('_arithmetic_close'),
+    sym('_arithmetic_end'),
+    sym('_arithmetic_call_start'),
     sym('arithmetic_char_code'),
-    sym('_literal_dollar'),
-    sym('_subst_end'),
-    sym('_function_name'),
-    sym('_modifier_other'),
-    sym('_brace_else'),
-    sym('_brace_elif'),
-    sym('_function_parens'),
-    sym('_in_after_newline'),
-    sym('_subscript_key'),
-    sym('_ternary_colon'),
-    sym('_private'),
+    sym('test_operator'),
+    sym('_test_logical_operator'),
+    sym('_test_arithmetic_operator'),
+    sym('_test_pattern_operator'),
+    sym('_test_regex_operator'),
+    sym('_text'),
     sym('__error_recovery'),
   ],
 
-  extras: ($) => [$.comment, /\s/, /\\\r?\n/, /\\( |\t|\v|\f)/],
+  // `scan_boundary` in src/scanner.c returns `_concat` only where the open construct is a word or an operand, whatever
+  // tokens are valid.
+  mergeableExternals: () => [sym('_concat'), sym('_short_body_start')],
 
-  supertypes: ($) => [$._expression],
+  extras: ($) => [$.comment, $.heredoc_body, /\s/, /\\\r?\n/],
 
-  word: ($) => $._word,
+  word: ($) => $.word,
 
   rules: {
-    program: ($) => optional(choice($._statements, repeat1($._terminator))),
+    program: ($) => optional($._statements),
 
-    _statements: ($) =>
-      prec(
-        1,
-        seq(
-          repeat($._terminator),
-          repeat(seq($._statement_or_comment, optional($.comment), $._terminator)),
-          $._statement_or_comment,
-          optional($.comment),
-          optional($._terminator)
-        )
-      ),
+    // Where the last statement has no terminator, the scanner returns an empty one.
+    _statements: ($) => repeat1(choice(seq($._statement, $._terminator), ';')),
 
-    zsh_glob_qualifier: () => seq('(', optional(token.immediate('#q')), token.immediate(GLOB_QUALIFIER_BODY), ')'),
+    _separator: () => choice(';', sym('_newline')),
 
-    zsh_glob_modifier: () =>
-      seq(
-        '(',
-        token.immediate(':'),
-        token.immediate(/[threuoOnPAlUsSqQxXfFlW]/),
-        optional(token.immediate(/[^)]*/)),
-        ')'
-      ),
+    _terminator: ($) => choice($._separator, '&', '&!', '&|'),
 
-    _terminated_statement: ($) => repeat1(seq($._statement, $._terminator)),
+    _statement: ($) => choice($._pipeline_element, $.pipeline, $.list),
 
-    _maybe_terminated_statement: ($) =>
-      prec.right(
-        choice(seq(repeat1(seq($._statement, $._terminator)), optional($._simple_statement)), $._simple_statement)
-      ),
+    _pipeline_element: ($) => choice($._statement_not_block, $.compound_statement),
 
-    _statement: ($) => choice($._statement_not_subshell, $.subshell),
-
-    _statement_or_comment: ($) => choice($._statement_not_subshell, $.subshell, $.comment),
-
-    _statement_not_subshell: ($) => choice($._statement_not_assignment, $.variable_assignment, $.variable_assignments),
-
-    _statement_not_assignment: ($) =>
+    _statement_not_block: ($) =>
       choice(
-        $.redirected_statement,
         $.command,
-        $.declaration_command,
-        $.unset_command,
-        $.test_command,
-        $.negated_command,
-        $.timed_command,
-        $.for_statement,
-        $.foreach_statement,
-        $.terse_for_statement,
-        $.c_style_for_statement,
-        $.while_statement,
-        $.repeat_statement,
-        $.select_statement,
-        $.if_statement,
-        $.case_statement,
-        $.pipeline,
-        $.coprocess_statement,
-        $.list,
-        $.compound_statement,
-        $.function_definition
-      ),
-
-    _simple_statement: ($) =>
-      choice(
-        $.redirected_statement,
         $.variable_assignment,
-        $.variable_assignments,
-        $.command,
         $.declaration_command,
         $.unset_command,
-        $.test_command,
+        $.redirected_statement,
         $.negated_command,
         $.timed_command,
+        $.coprocess_statement,
+        $.function_definition,
+        $._unredirected_statement
+      ),
+
+    _unredirected_statement: ($) =>
+      choice(
+        $.test_command,
+        $.subshell,
+        $.if_statement,
         $.for_statement,
-        $.foreach_statement,
         $.terse_for_statement,
         $.c_style_for_statement,
+        $.foreach_statement,
         $.while_statement,
         $.repeat_statement,
         $.select_statement,
-        $.if_statement,
-        $.pipeline,
-
-        $.list,
-        $.compound_statement,
-        $.subshell,
         $.case_statement
       ),
 
-    _statement_not_pipeline: ($) =>
+    list: ($) => prec.left(1, seq($._statement, choice('&&', '||'), $._statement)),
+
+    pipeline: ($) => prec.left(3, seq($._pipeline_element, repeat1(seq(choice('|', '|&'), $._pipeline_element)))),
+
+    negated_command: ($) => prec.right(5, seq('!', $._pipeline_element)),
+
+    timed_command: ($) => prec.right(2, seq('time', optional(choice($._pipeline_element, $.pipeline)))),
+
+    coprocess_statement: ($) => prec.right(5, seq('coproc', field('command', $._pipeline_element))),
+
+    redirected_statement: ($) =>
+      prec.left(
+        6,
+        seq(
+          field('body', choice($._unredirected_statement, $.compound_statement)),
+          repeat1(field('redirect', $._redirect))
+        )
+      ),
+
+    command: ($) =>
       prec.right(
         -1,
         choice(
-          $.redirected_statement,
-          $.variable_assignment,
-          $.variable_assignments,
-          $.command,
-          $.declaration_command,
-          $.unset_command,
-          $.test_command,
-          $.negated_command,
-          $.timed_command,
-          $.for_statement,
-          $.foreach_statement,
-          $.terse_for_statement,
-          $.c_style_for_statement,
-          $.while_statement,
-          $.repeat_statement,
-          $.select_statement,
-          $.if_statement,
-          $.case_statement,
-          $.compound_statement,
-          $.function_definition,
-          $.subshell
-        )
-      ),
-
-    redirected_statement: ($) =>
-      choice(
-        prec.dynamic(
-          -1,
-          prec.right(
-            -1,
-            choice(
-              seq(
-                field('body', choice($._statement_not_assignment, $.subshell)),
-                field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))
-              ),
-              seq(field('body', choice($.if_statement, $.while_statement)), $.herestring_redirect),
-              field('redirect', repeat1($._redirect))
-            )
-          )
-        ),
-        // `a=b > c` can end here, where `command` would skip the newline and take the next line as its name
-        prec.dynamic(
-          2,
-          prec.right(
-            seq(
-              field('body', choice($.variable_assignment, $.variable_assignments)),
-              field('redirect', repeat1(choice($._redirect, $.heredoc_redirect)))
-            )
-          )
-        )
-      ),
-
-    for_statement: ($) =>
-      seq(
-        'for',
-        $._for_names,
-        optional(seq(choice('in', alias(sym('_in_after_newline'), 'in')), repeat(field('value', $._literal)))),
-        $._terminator,
-        field('body', choice($.do_group, $.compound_statement, prec.right(-2, $._statement)))
-      ),
-
-    // First name may be a normal variable name or digits; later names use
-    // _for_name so the scanner can't take the `in` keyword as a name.
-    _for_names: ($) =>
-      seq(
-        field('variable', choice($._simple_variable_name, alias($._for_name, sym('simple_variable_name')))),
-        repeat(field('variable', alias($._for_name, sym('simple_variable_name'))))
-      ),
-
-    _for_name: () => token(/[A-Za-z_][A-Za-z0-9_]*|[0-9]+/),
-
-    foreach_statement: ($) =>
-      seq(
-        'foreach',
-        repeat1(field('variable', $._simple_variable_name)),
-        '(',
-        repeat(field('value', $._literal)),
-        ')',
-        optional($._terminator),
-        field('body', optional($._terminated_statement)),
-        'end'
-      ),
-
-    terse_for_statement: ($) =>
-      prec(
-        2,
-        seq(
-          'for',
-          $._for_names,
-          '(',
-          field('value', repeat1($._literal)),
-          ')',
-          field('body', choice($._statement, seq($._terminator, $.do_group)))
-        )
-      ),
-
-    c_style_for_statement: ($) =>
-      seq('for', '((', $._for_body, '))', optional(';'), field('body', choice($.do_group, $.compound_statement))),
-    _for_body: ($) =>
-      seq(
-        field('initializer', commaSep($._arithmetic_expression)),
-        $._terminator,
-        field('condition', commaSep($._arithmetic_expression)),
-        $._terminator,
-        field('update', commaSep($._arithmetic_expression))
-      ),
-
-    while_statement: ($) =>
-      seq(
-        choice('while', 'until'),
-        choice(
-          seq(field('condition', $._condition), field('body', choice($.do_group, $.compound_statement))),
-          seq(field('condition', $._short_condition), field('body', $._short_body))
-        )
-      ),
-
-    repeat_statement: ($) =>
-      seq(
-        'repeat',
-        field(
-          'count',
-          choice($.number, $.word, $._simple_variable_name, $.variable_ref, $.expansion, $.arithmetic_expansion)
-        ),
-        choice(seq($._terminator, field('body', $.do_group)), $.compound_statement, prec.right(-2, $._statement))
-      ),
-
-    select_statement: ($) =>
-      seq(
-        'select',
-        field('variable', $._simple_variable_name),
-        optional(seq('in', repeat1($._literal))),
-        $._terminator,
-        field('body', $.do_group)
-      ),
-
-    do_group: ($) => seq('do', optional(';'), optional($._terminated_statement), 'done'),
-
-    _condition: ($) =>
-      choice(
-        $._terminated_statement,
-        seq(
-          optional($._terminated_statement),
-          choice(
-            $.test_command,
-            $.compound_statement,
-            alias(choice($._negated_short_condition, $._negated_closed_statement), $.negated_command),
-            $.list
-          )
-        )
-      ),
-
-    if_statement: ($) =>
-      choice(
-        seq(
-          'if',
-          field('condition', $._condition),
-          'then',
-          optional(';'),
-          optional($._terminated_statement),
-          repeat($.elif_clause),
-          optional($.else_clause),
-          'fi'
-        ),
-
-        prec.right(seq('if', field('condition', $._short_condition), field('body', $._short_body)))
-      ),
-
-    _short_condition: ($) =>
-      // A redirect belongs to the condition: `if [[ a ]] 2> b; then c; fi`
-      prec(-2, choice($.test_command, $.compound_statement, alias($._negated_short_condition, $.negated_command))),
-    // `{ ... }` ends the statement, while a command without braces takes the operators after it: `&& c` belongs to the
-    // loop in `while (( a )) { b } && c` but to the body in `while (( a )) b && c`.
-    _short_body: ($) =>
-      choice(
-        prec(1, $.compound_statement),
-        prec(
-          -3,
-          choice(
-            $.command,
-            $.redirected_statement,
-            $.variable_assignment,
-            $.variable_assignments,
-            $.declaration_command,
-            $.unset_command,
-            $.test_command,
-            $.negated_command,
-            $._control_statement,
-            $.if_statement,
-            $.subshell,
-            $.list,
-            $.pipeline
-          )
-        )
-      ),
-    _negated_short_condition: ($) => prec(-1, seq('!', choice($.test_command, $.compound_statement, $.subshell))),
-
-    _negated_closed_statement: ($) => seq('!', choice($.variable_assignment, $.case_statement, $.function_definition)),
-
-    elif_clause: ($) => seq('elif', $._condition, 'then', optional(';'), optional($._terminated_statement)),
-
-    else_clause: ($) => seq('else', optional(';'), optional($._terminated_statement)),
-
-    case_statement: ($) =>
-      seq(
-        'case',
-        field('value', $._case_value),
-        optional($._terminator),
-        optional($.comment),
-        'in',
-        optional($._terminator),
-        optional(seq(repeat($.case_item), alias($.last_case_item, $.case_item))),
-        'esac'
-      ),
-
-    _case_value: ($) => $._literal,
-
-    case_item: ($) => seq($._case_arm, $._case_termination),
-
-    last_case_item: ($) => seq($._case_arm, optional($._case_termination)),
-
-    _case_arm: ($) =>
-      seq(
-        optional('('),
-        field('value', $._case_pattern),
-        repeat(seq('|', field('value', $._case_pattern))),
-        ')',
-        optional($._case_item_statements)
-      ),
-
-    _case_pattern: ($) => choice($._literal, $._extglob_blob),
-
-    _case_termination: () =>
-      prec(
-        1,
-        choice(
-          field('termination', choice(';;', alias(/&[|!]?[ \t]*;;/, ';;'))),
-          field(
-            'fallthrough',
-            choice(
-              alias(';&', sym('case_fallthrough')),
-              alias(';;&', sym('case_test_next')),
-              alias(';|', sym('case_test_next')),
-              alias(/&[|!]?[ \t]*;&/, sym('case_fallthrough')),
-              alias(/&[|!]?[ \t]*;\|/, sym('case_test_next'))
-            )
-          )
-        )
-      ),
-
-    function_definition: ($) =>
-      prec(
-        4,
-        prec.right(
-          choice(
-            seq(
-              '(',
-              ')',
-              field('body', $._function_body),
-              repeat(field('argument', $._literal)),
-              optional(field('redirect', $._redirect))
-            ),
-            seq(
-              'function',
-              repeat(
-                field(
-                  'name',
-                  choice(
-                    $._word_or_word_with_colon,
-                    alias(sym('_function_name'), $.word),
-                    $.variable_ref,
-                    $.expansion,
-                    $.glob_pattern,
-                    alias($._function_concatenated_name, $.concatenation)
-                  )
-                )
-              ),
-              choice(
-                seq(field('body', $._function_body), field('redirect', optional($._redirect))),
-                $._parenthesized_function_rest
-              )
-            ),
-            seq(
-              field(
-                'name',
-                choice(
-                  $._word_or_word_with_colon,
-                  alias(sym('_function_name'), $.word),
-                  $._expansion_or_variable,
-                  $.concatenation
-                )
-              ),
-              $._parenthesized_function_rest
-            )
-          )
-        )
-      ),
-
-    _function_body: ($) => choice($.compound_statement, $.subshell, $.test_command, $.if_statement),
-
-    // A command can be the body only after `()`: words that follow `function a` directly are further names
-    _parenthesized_function_rest: ($) =>
-      prec.right(
-        4,
-        seq(
-          alias(sym('_function_parens'), '()'),
-          choice(
-            seq(field('body', $._function_body), field('redirect', optional($._redirect))),
-            field('body', choice($._short_function_body, alias($._redirected_function_body, $.redirected_statement)))
-          )
-        )
-      ),
-
-    _short_function_body: ($) =>
-      choice(
-        $.function_definition,
-        $._control_statement,
-        $.command,
-        $.variable_assignment,
-        $.variable_assignments,
-        $.declaration_command,
-        $.unset_command
-      ),
-
-    // Recursion instead of `repeat1`, whose steps would lose the precedence over the end of the function
-    _redirected_function_body: ($) =>
-      prec.left(
-        5,
-        seq(
-          choice(field('body', $._short_function_body), $._redirected_function_body),
-          field('redirect', choice($._redirect, $.heredoc_redirect))
-        )
-      ),
-
-    _control_statement: ($) =>
-      choice(
-        $.for_statement,
-        $.foreach_statement,
-        $.terse_for_statement,
-        $.c_style_for_statement,
-        $.while_statement,
-        $.repeat_statement,
-        $.select_statement,
-        $.case_statement
-      ),
-
-    _function_concatenated_name: ($) =>
-      seq($._function_name_piece, repeat1(seq(sym('_concat'), $._function_name_piece))),
-
-    _function_name_piece: ($) =>
-      choice($.word, $.string, $._expansion_or_variable, alias($._special_character, $.word)),
-
-    compound_statement_no_always: ($) =>
-      prec(
-        2,
-        seq(
-          alias(sym('_brace_start'), '{'),
-          optional($._maybe_terminated_statement),
-
-          '}'
-        )
-      ),
-
-    compound_statement: ($) =>
-      seq(
-        alias(sym('_brace_start'), '{'),
-        optional($._maybe_terminated_statement),
-
-        $._block_close,
-        optional($.always_clause)
-      ),
-
-    _block_close: ($) =>
-      choice(
-        '}',
-        seq(alias(sym('_brace_else'), '} else'), alias($._else_block, $.else_clause)),
-        seq(alias(sym('_brace_elif'), '} elif'), alias($._elif_block, $.elif_clause))
-      ),
-    _else_block: ($) => seq(alias(sym('_brace_start'), '{'), optional($._maybe_terminated_statement), $._block_close),
-    _elif_block: ($) =>
-      seq(
-        field('condition', $._short_condition),
-        alias(sym('_brace_start'), '{'),
-        optional($._maybe_terminated_statement),
-        $._block_close
-      ),
-
-    always_clause: ($) => seq('always', field('always', choice($.compound_statement_no_always, $.command, $.pipeline))),
-
-    coprocess_statement: ($) => prec(2, seq('coproc', optional(field('name', $.word)), field('command', $.command))),
-
-    subshell: ($) => seq('(', $._statements, ')'),
-
-    pipeline: ($) => prec.right(seq($._statement_not_pipeline, $._pipeline_tail)),
-
-    _pipeline_tail: ($) => prec.left(seq(optional($._pipeline_tail), choice('|', '|&'), $._statement_not_pipeline)),
-
-    list: ($) => prec.left(-2, seq($._statement, choice('&&', '||'), $._statement)),
-
-    negated_command: ($) =>
-      seq(
-        '!',
-        choice(
-          prec(2, $.command),
-          prec(1, $.variable_assignment),
-          $.test_command,
-          $.subshell,
-          $.compound_statement,
-          $.declaration_command,
-          $.unset_command,
-          $.function_definition,
-          $.if_statement,
-          $._control_statement
-        )
-      ),
-
-    timed_command: ($) => prec.right(-1, seq('time', optional(choice($._statement_not_pipeline, $.pipeline)))),
-
-    test_command: ($) =>
-      prec(
-        2,
-        choice(
-          seq('[', optional(choice($._expression, $.redirected_statement)), ']'),
-          seq('[[', $._test_condition, ']]'),
-          seq('((', optional($.arithmetic_base), commaSep($._arithmetic_expression), '))')
-        )
-      ),
-
-    _test_condition: ($) =>
-      choice(
-        alias($._test_or, $.binary_expression),
-        alias($._test_and, $.binary_expression),
-        alias($._test_not, $.unary_expression),
-        alias($._test_group, $.parenthesized_expression),
-        alias($._test_unary, $.unary_expression),
-        alias($._test_command_binary_expression, $.binary_expression),
-        $._literal
-      ),
-
-    _test_or: ($) =>
-      prec.left(1, seq(field('left', $._test_condition), field('operator', '||'), field('right', $._test_condition))),
-
-    _test_and: ($) =>
-      prec.left(2, seq(field('left', $._test_condition), field('operator', '&&'), field('right', $._test_condition))),
-
-    _test_not: ($) => prec.right(3, seq(field('operator', '!'), $._test_condition)),
-
-    _test_group: ($) => seq('(', $._test_condition, ')'),
-
-    _test_unary: ($) =>
-      choice(
-        prec(4, seq(field('operator', sym('test_operator')), $._literal)),
-
-        prec(
-          4,
-          seq(field('operator', sym('test_operator')), field('count', $.number), choice($._literal, $._test_pattern))
-        )
-      ),
-
-    _test_command_binary_expression: ($) =>
-      prec(
-        5,
-        choice(
-          seq(field('left', $._literal), field('operator', '=~'), field('right', $._regex_match_expression)),
-
           seq(
-            field('left', $._literal),
-            field('operator', choice('=', '==', '!=')),
-            field('right', choice($._literal, $._test_pattern))
+            optional($._command_prefixes),
+            field('name', $.command_name),
+            repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
           ),
-          seq(
-            field('left', $._literal),
-            field('operator', choice(sym('test_operator'), '<', '>')),
-            field('right', choice($._literal, alias($._test_arithmetic, $.arithmetic_expansion)))
-          )
+          // Assignments and redirections without a command. One assignment alone is a `variable_assignment`.
+          seq($._command_prefixes, $._command_prefix),
+          field('redirect', $._redirect)
         )
       ),
 
-    // [[ $a -gt ((b + 2)) ]]: numeric operands are arithmetic
-    _test_arithmetic: ($) => seq('((', $._arithmetic_expression, '))'),
+    _command_prefixes: ($) => prec.left(7, seq(optional($._command_prefixes), $._command_prefix)),
 
-    _test_pattern: ($) =>
-      choice(
-        $._test_pattern_piece,
-        alias($._test_pattern_concatenation, $.concatenation),
-        alias($._test_glob_flagged, $.glob_pattern),
-        alias($._test_glob_qualified, $.glob_pattern)
-      ),
+    _command_prefix: ($) => prec(7, choice($.variable_assignment, field('redirect', $._redirect))),
 
-    _test_glob_flagged: ($) =>
-      seq(
-        field('flags', $.zsh_extended_glob_flags),
-        repeat(field('flags', $.zsh_extended_glob_flags)),
-        choice(
-          sym('_test_pattern_word'),
-          sym('_test_pattern_glob'),
-          alias($._test_pattern_concatenation, $.concatenation)
-        ),
-        optional(field('qualifier', $.zsh_glob_qualifier))
-      ),
-
-    _test_glob_qualified: ($) =>
-      seq(choice(sym('_test_pattern_word'), sym('_test_pattern_glob')), field('qualifier', $.zsh_glob_qualifier)),
-
-    _test_pattern_concatenation: ($) =>
-      prec.left(
-        choice(
-          seq($._test_pattern_piece, repeat1($._test_pattern_element)),
-          seq(
-            repeat1($._test_pattern_nonpiece),
-            choice($._test_pattern_piece, $.zsh_extended_glob_flags),
-            repeat($._test_pattern_element)
-          )
-        )
-      ),
-
-    _test_pattern_element: ($) => choice($._test_pattern_piece, $.zsh_extended_glob_flags, $._test_pattern_nonpiece),
-
-    _test_pattern_nonpiece: ($) =>
-      choice($.variable_ref, $.expansion, $.command_substitution, $.string, $.raw_string, $.ansi_c_string),
-
-    _test_pattern_piece: ($) =>
-      choice(alias(sym('_test_pattern_word'), $.word), alias(sym('_test_pattern_glob'), $.glob_pattern)),
+    command_name: ($) => endedWord($._word),
 
     declaration_command: ($) =>
-      prec.left(
+      prec.right(
+        -1,
         seq(
+          optional($._command_prefixes),
           choice(
             'declare',
             'typeset',
@@ -828,174 +248,201 @@ module.exports = grammar({
             'integer',
             'float'
           ),
-          repeat(choice($.variable_assignment, field('argument', $._literal), field('redirect', $._redirect)))
+          repeat(choice($.variable_assignment, endedWord(field('argument', $._word)), field('redirect', $._redirect)))
         )
       ),
 
     unset_command: ($) =>
-      prec.left(seq(choice('unset', 'unsetenv'), repeat(choice($._literal, $._simple_variable_name)))),
-
-    command: ($) =>
-      prec.left(
+      prec.right(
+        -1,
         seq(
-          prec(4, repeat(choice($.variable_assignment, field('redirect', $._redirect)))),
-          field('name', $.command_name),
-          prec(
-            4,
-            repeat(
-              choice(
-                field('argument', $._literal),
-
-                field('argument', seq(choice('=~', '=='), choice($._literal, sym('regex'))))
-              )
-            )
-          )
+          choice('unset', 'unsetenv'),
+          repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
         )
       ),
-
-    command_name: ($) => $._literal,
 
     variable_assignment: ($) =>
       seq(
         field('name', choice(sym('variable_name'), $.subscript)),
-        choice('=', '+='),
-        field('value', choice($._literal, $.array, sym('_empty_value'), alias($._comment_word, $.word)))
-      ),
-
-    variable_assignments: ($) =>
-      prec.dynamic(1, prec.right(seq($.variable_assignment, repeat1($.variable_assignment)))),
-
-    subscript: ($) => prec.left(seq(field('name', sym('variable_name')), '[', $._subscript_body_with_string, ']')),
-
-    _param_arithmetic_expression: ($) =>
-      prec(
-        1,
+        token.immediate(choice('=', '+=')),
         choice(
-          $._param_arithmetic_literal,
-          $.concatenation,
-          alias($._param_arithmetic_unary_expression, $.unary_expression),
-          alias($._param_arithmetic_ternary_expression, $.ternary_expression),
-          alias($._param_arithmetic_binary_expression, $.binary_expression),
-          alias($._param_arithmetic_postfix_expression, $.postfix_expression),
-          alias($._param_arithmetic_parenthesized_expression, $.parenthesized_expression),
-          $.command_substitution,
-          $.process_substitution,
-          $.arithmetic_expansion,
-          $.brace_expression
+          endedWord(field('value', choice($._word, alias($._hash_word, $.word)))),
+          field('value', choice($.array, sym('_empty_value')))
         )
       ),
 
-    _param_arithmetic_literal: ($) =>
-      prec(
-        1,
-        choice(
-          $.number,
+    subscript: ($) => seq(field('name', sym('variable_name')), $._subscript),
 
-          alias($._param_subscript, $.subscript),
-          $.variable_ref,
-          $.expansion,
-          sym('variable_name'),
-          $.string,
-          $.glob_pattern,
-          $._word_or_word_with_colon
+    array: ($) => seq('(', repeat(choice(endedWord($._word), ';')), ')'),
+
+    for_statement: ($) => seq('for', $._loop_words, field('body', $._loop_body)),
+
+    select_statement: ($) =>
+      seq('select', choice($._loop_words, seq($._loop_list, optional(';'))), field('body', $._loop_body)),
+
+    terse_for_statement: ($) => seq('for', $._loop_list, optional(';'), field('body', $._loop_body)),
+
+    foreach_statement: ($) =>
+      seq(
+        'foreach',
+        choice($._loop_words, $._loop_list),
+        choice(seq(optional(';'), field('body', $.do_group)), seq(field('body', optional($._statements)), 'end'))
+      ),
+
+    _loop_variables: ($) => repeat1(field('variable', alias($.word, sym('simple_variable_name')))),
+
+    _loop_words: ($) =>
+      seq(
+        $._loop_variables,
+        optional(seq(choice('in', alias(sym('_in_after_newline'), 'in')), repeat(endedWord(field('value', $._word))))),
+        $._separator
+      ),
+
+    _loop_list: ($) => seq($._loop_variables, '(', repeat(endedWord(field('value', $._word))), ')'),
+
+    _loop_body: ($) => choice($.do_group, $._short_body),
+
+    c_style_for_statement: ($) =>
+      seq(
+        'for',
+        sym('_arithmetic_command_start'),
+        '((',
+        field('initializer', optional($._arithmetic_list)),
+        ';',
+        field('condition', optional($._arithmetic_list)),
+        ';',
+        field('update', optional($._arithmetic_list)),
+        alias(sym('_arithmetic_close'), '))'),
+        optional(';'),
+        field('body', $._loop_body)
+      ),
+
+    while_statement: ($) =>
+      seq(
+        choice('while', 'until'),
+        choice(
+          seq(field('condition', $._statements), field('body', $.do_group)),
+          seq($._short_condition, field('body', $._short_body))
         )
       ),
 
-    _param_subscript: ($) => prec.left(seq(field('name', sym('variable_name')), '[', $._subscript_body, ']')),
+    repeat_statement: ($) =>
+      seq('repeat', endedWord(field('count', $._word)), optional($._separator), field('body', $._loop_body)),
 
-    _param_arithmetic_binary_expression: ($) =>
-      createBinaryExpression(OPERATOR_TABLES.ARITHMETIC, $._param_arithmetic_expression),
+    do_group: ($) => seq('do', optional($._statements), 'done'),
 
-    _param_arithmetic_ternary_expression: ($) =>
+    if_statement: ($) =>
+      seq(
+        'if',
+        choice(
+          seq(
+            field('condition', $._statements),
+            'then',
+            optional($._statements),
+            repeat($.elif_clause),
+            optional($.else_clause),
+            'fi'
+          ),
+          seq($._short_condition, field('body', $._short_body))
+        )
+      ),
+
+    // The scanner returns the empty token where a body follows the condition without a separator.
+    _short_condition: ($) => seq(field('condition', $._statement), sym('_short_body_start')),
+
+    // `{ ... }` ends the statement, while a command without braces takes the operators after it: `&& c` belongs to the
+    // loop in `while (( a )) { b } && c` but to the body in `while (( a )) b && c`.
+    _short_body: ($) =>
+      choice(prec(7, $.compound_statement), prec(-3, choice($._statement_not_block, $.pipeline, $.list))),
+
+    elif_clause: ($) => seq('elif', $._statements, 'then', optional($._statements)),
+
+    else_clause: ($) => seq('else', optional($._statements)),
+
+    case_statement: ($) =>
+      seq(
+        'case',
+        endedWord(field('value', $._word)),
+        optional(';'),
+        'in',
+        optional(';'),
+        repeat($.case_item),
+        optional(alias($._last_case_item, $.case_item)),
+        'esac'
+      ),
+
+    case_item: ($) => seq($._case_arm, $._case_termination),
+
+    _last_case_item: ($) => $._case_arm,
+
+    _case_arm: ($) =>
+      seq(
+        optional(seq(sym('_case_open'), '(')),
+        $._case_pattern,
+        repeat(seq('|', $._case_pattern)),
+        ')',
+        optional($._statements)
+      ),
+
+    _case_pattern: ($) => seq(sym('_case_pattern_start'), endedOperand(field('value', $._operand))),
+
+    _case_termination: () =>
+      choice(
+        field('termination', ';;'),
+        field('fallthrough', choice(alias(';&', sym('case_fallthrough')), alias(';|', sym('case_test_next'))))
+      ),
+
+    function_definition: ($) =>
       prec.right(
-        PREC.TERNARY,
-        seq(
-          field('condition', $._param_arithmetic_expression),
-          '?',
-          field('consequence', $._param_arithmetic_expression),
-          ':',
-          field('alternative', $._param_arithmetic_expression)
+        -1,
+        choice(
+          seq(
+            choice(seq(optional('function'), '(', ')'), 'function'),
+            field('body', $._function_body),
+            repeat(choice(endedWord(field('argument', $._word)), field('redirect', $._redirect)))
+          ),
+          seq(
+            'function',
+            repeat1(endedWord(field('name', $._word))),
+            choice(field('body', $._function_body), $._parenthesized_function_rest)
+          ),
+          seq(endedWord(field('name', $._word)), $._parenthesized_function_rest)
         )
       ),
 
-    _param_arithmetic_unary_expression: ($) =>
+    _function_body: ($) =>
+      choice($.compound_statement, alias($._function_subshell, $.subshell), $.test_command, $.if_statement),
+
+    _function_subshell: ($) => seq('(', $._statements, ')'),
+
+    // Any command can be the body only after `()`: words that follow `function a` directly are further names.
+    _parenthesized_function_rest: ($) => prec.right(6, seq('(', ')', field('body', $._pipeline_element))),
+
+    compound_statement: ($) => prec.right(seq($._block, optional($.always_clause))),
+
+    always_clause: ($) => seq('always', field('always', $.compound_statement)),
+
+    _block: ($) => seq(alias(sym('_block_start'), '{'), optional($._statements), $._block_close),
+
+    _block_close: ($) =>
       choice(
-        prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '++', '--')), $._param_arithmetic_expression)),
-        prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '-', '+', '~')), $._param_arithmetic_expression)),
-        prec.right(PREC.PREFIX, seq(field('operator', '!'), $._param_arithmetic_expression))
+        alias(sym('_block_end'), '}'),
+        seq(alias(sym('_block_else'), '} else'), alias($._block, $.else_clause)),
+        seq(alias(sym('_block_elif'), '} elif'), alias($._elif_block, $.elif_clause))
       ),
 
-    _param_arithmetic_postfix_expression: ($) =>
-      prec(PREC.POSTFIX, seq($._param_arithmetic_expression, field('operator', arithmeticOperators('++', '--')))),
+    _elif_block: ($) => seq($._short_condition, $._block),
 
-    _param_arithmetic_parenthesized_expression: ($) => seq('(', $._param_arithmetic_expression, ')'),
+    subshell: ($) => seq('(', optional($._statements), ')'),
 
-    array_star: () => sym('_array_star_token'),
-    array_at: () => sym('_array_at_token'),
-
-    _subscript_body: ($) =>
-      choice(
-        seq(
-          optional(field('flags', alias(sym('_subscript_flags'), sym('zsh_array_subscript_flags')))),
-          field(
-            'index',
-            choice($._param_arithmetic_expression, $.array_star, $.array_at, alias(sym('_subscript_key'), $.word))
-          )
-        ),
-        seq(
-          field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),
-
-          optional(field('index', $._subscript_pattern))
-        )
-      ),
-
-    _subscript_body_with_string: ($) =>
-      choice(
-        seq(
-          optional(field('flags', alias(sym('_subscript_flags'), sym('zsh_array_subscript_flags')))),
-
-          field(
-            'index',
-            choice(
-              $._param_arithmetic_expression,
-              $.array_star,
-              $.array_at,
-              alias(sym('_subscript_key'), $.word),
-              $.string,
-              $.raw_string
-            )
-          )
-        ),
-        seq(
-          field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),
-
-          optional(field('index', $._subscript_pattern))
-        )
-      ),
-
-    _subscript_pattern: ($) =>
-      choice($._subscript_pattern_piece, alias($._subscript_pattern_concatenation, $.concatenation)),
-
-    _subscript_pattern_concatenation: ($) =>
-      prec.left(seq($._subscript_pattern_piece, repeat1($._subscript_pattern_piece))),
-
-    _subscript_pattern_piece: ($) =>
-      choice(
-        alias(sym('_subscript_pattern_word'), $.word),
-        alias(sym('_subscript_pattern_glob'), $.glob_pattern),
-        $.variable_ref,
-        $.expansion,
-        $.command_substitution,
-        $.string,
-        $.raw_string
-      ),
+    _redirect: ($) => choice($.file_redirect, $.herestring_redirect, $.heredoc_redirect),
 
     file_redirect: ($) =>
-      prec.left(
+      choice(
         seq(
-          field('descriptor', optional(sym('file_descriptor'))),
           choice(
             seq(
+              optional(field('descriptor', sym('file_descriptor'))),
               choice(
                 '<',
                 '>',
@@ -1013,1104 +460,469 @@ module.exports = grammar({
                 '&>!',
                 '&>>|',
                 '&>>!'
-              ),
-              field('destination', $._destinations)
+              )
             ),
-            seq(choice('<&-', '>&-'), optional(field('destination', $._literal)))
-          )
-        )
-      ),
-
-    // `a=b > c d`: `d` is preferably a command, not another destination
-    _destinations: ($) => prec.left(choice($._literal, prec.dynamic(-4, seq($._destinations, $._literal)))),
-
-    _named_fd_redirect: ($) =>
-      prec.left(
-        seq(
-          field('descriptor', alias($._named_fd_with_operator, sym('file_descriptor'))),
-          optional(field('destination', repeat1($._literal)))
-        )
-      ),
-    _named_fd_with_operator: () =>
-      token(
-        seq(
-          /\{[A-Za-z_][A-Za-z0-9_]*\}/,
-          choice('<>', '>>|', '>>!', '>>', '>|', '>!', '<&-', '>&-', '<&', '>&', '<', '>')
-        )
-      ),
-
-    heredoc_redirect: ($) =>
-      seq(
-        field('descriptor', optional(sym('file_descriptor'))),
-        choice('<<', '<<-'),
-        sym('heredoc_start'),
-        optional(
-          choice(
-            alias($._heredoc_pipeline, $.pipeline),
-            seq(field('redirect', repeat1($._redirect)), optional($._heredoc_expression)),
-            $._heredoc_expression,
-            $._heredoc_command
-          )
+            field('descriptor', alias($._named_descriptor, sym('file_descriptor')))
+          ),
+          endedWord(field('destination', $._word))
         ),
-        /\n/,
-        choice($._heredoc_body, $._simple_heredoc_body)
+        seq(optional(field('descriptor', sym('file_descriptor'))), choice('<&-', '>&-')),
+        field('descriptor', alias($._closed_named_descriptor, sym('file_descriptor')))
       ),
 
-    _heredoc_pipeline: ($) => seq(choice('|', '|&'), $._statement),
+    _named_descriptor: () =>
+      token(seq(/\{[A-Za-z_][A-Za-z0-9_]*\}/, choice('<>', '>>|', '>>!', '>>', '>|', '>!', '<&', '>&', '<', '>'))),
 
-    _heredoc_expression: ($) => seq(field('operator', choice('||', '&&')), field('right', $._statement)),
+    _closed_named_descriptor: () => token(seq(/\{[A-Za-z_][A-Za-z0-9_]*\}/, choice('<&-', '>&-'))),
 
-    _heredoc_command: ($) => repeat1(field('argument', $._literal)),
+    herestring_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', endedWord($._word)),
 
-    _heredoc_body: ($) => seq($.heredoc_body, sym('heredoc_end')),
+    heredoc_redirect: () =>
+      seq(
+        optional(field('descriptor', sym('file_descriptor'))),
+        choice(seq('<<', sym('heredoc_start')), seq('<<-', alias(sym('_indented_heredoc_start'), sym('heredoc_start'))))
+      ),
 
+    // The scanner starts a body at the end of the line that holds its `<<` operator.
     heredoc_body: ($) =>
       seq(
-        sym('_heredoc_body_beginning'),
-        repeat(choice($.expansion, $.variable_ref, $.command_substitution, sym('heredoc_content')))
+        sym('_heredoc_body_start'),
+        repeat(choice(sym('heredoc_content'), endedWord($._expansion))),
+        sym('heredoc_end')
       ),
 
-    _simple_heredoc_body: ($) => seq(alias(sym('simple_heredoc_body'), $.heredoc_body), sym('heredoc_end')),
-
-    herestring_redirect: ($) =>
-      prec.left(1, seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', $._literal)),
-
-    _redirect: ($) => choice($.file_redirect, alias($._named_fd_redirect, $.file_redirect), $.herestring_redirect),
-
-    _expression: ($) =>
+    test_command: ($) =>
       choice(
-        $._literal,
+        seq('[', optional($._test_condition), ']'),
+        seq('[[', $._test_condition, ']]'),
+        seq(sym('_arithmetic_command_start'), '((', optional($._arithmetic_list), alias(sym('_arithmetic_close'), '))'))
+      ),
+
+    _test_condition: ($) =>
+      choice(
+        endedWord($._word),
+        alias($._test_logical, $.binary_expression),
+        alias($._test_binary, $.binary_expression),
+        alias($._test_unary, $.unary_expression),
+        alias($._test_group, $.parenthesized_expression)
+      ),
+
+    _test_logical: ($) =>
+      choice(
+        prec.left(1, seq(field('left', $._test_condition), field('operator', '||'), field('right', $._test_condition))),
+        prec.left(2, seq(field('left', $._test_condition), field('operator', '&&'), field('right', $._test_condition))),
+        prec.left(
+          2,
+          seq(
+            field('left', $._test_condition),
+            field('operator', alias(sym('_test_logical_operator'), sym('test_operator'))),
+            field('right', $._test_condition)
+          )
+        )
+      ),
+
+    _test_unary: ($) =>
+      choice(
+        prec.right(3, seq(field('operator', '!'), $._test_condition)),
+        seq(field('operator', sym('test_operator')), repeat1(endedWord($._word)))
+      ),
+
+    _test_binary: ($) =>
+      seq(
+        endedWord(field('left', $._word)),
+        choice(
+          seq(
+            field(
+              'operator',
+              choice(sym('test_operator'), alias('<', sym('test_operator')), alias('>', sym('test_operator')))
+            ),
+            endedWord(field('right', $._word))
+          ),
+          seq(
+            field('operator', alias(sym('_test_arithmetic_operator'), sym('test_operator'))),
+            field('right', alias($._test_arithmetic, $.arithmetic_expansion))
+          ),
+          seq(
+            field(
+              'operator',
+              choice(
+                alias(sym('_test_pattern_operator'), sym('test_operator')),
+                alias(sym('_test_regex_operator'), sym('test_operator'))
+              )
+            ),
+            endedOperand(field('right', $._operand))
+          )
+        )
+      ),
+
+    _test_arithmetic: ($) =>
+      seq(sym('_arithmetic_command_start'), '((', $._arithmetic_list, alias(sym('_arithmetic_close'), '))')),
+
+    _test_group: ($) => seq('(', $._test_condition, ')'),
+
+    _arithmetic_list: ($) => seq($._arithmetic, repeat(seq(token.nonkeyword(','), $._arithmetic))),
+
+    // The empty token after an expression makes its states independent of the construct around it.
+    _arithmetic: ($) => seq($._arithmetic_expression, sym('_arithmetic_end')),
+
+    _arithmetic_expression: ($) =>
+      choice(
+        endedWord($._arithmetic_operand),
+        $.arithmetic_call,
         $.unary_expression,
-        $.ternary_expression,
         $.binary_expression,
+        $.ternary_expression,
         $.postfix_expression,
         $.parenthesized_expression
       ),
 
-    binary_expression: ($) =>
-      createBinaryExpression([...OPERATOR_TABLES.FULL, [sym('test_operator'), PREC.TEST]], $._expression, [
-        prec(
-          PREC.ASSIGN,
-          seq(field('left', $._expression), field('operator', '=~'), field('right', $._regex_match_expression))
-        ),
+    _arithmetic_operand: ($) =>
+      choice(
+        $._arithmetic_part,
+        alias($._arithmetic_concatenation, $.concatenation),
+        alias($._arithmetic_subscript, $.subscript)
+      ),
 
-        prec(
-          PREC.EQUALITY,
-          seq(field('left', $._expression), field('operator', choice('==', '!=')), field('right', $._extglob_blob))
-        ),
-      ]),
+    _arithmetic_concatenation: ($) => seq($._arithmetic_part, repeat1(seq(sym('_concat'), $._arithmetic_part))),
 
-    ternary_expression: ($) =>
-      prec.left(
-        PREC.TERNARY,
-        seq(
-          field('condition', $._expression),
-          '?',
-          field('consequence', $._expression),
-          ':',
-          field('alternative', $._expression)
-        )
+    _arithmetic_part: ($) =>
+      choice(
+        alias($._arithmetic_name, $.word),
+        $.number,
+        alias(token.nonkeyword('?'), $.word),
+        alias(sym('_literal_dollar'), $.word),
+        sym('arithmetic_char_code'),
+        $.string,
+        $._expansion
+      ),
+
+    _arithmetic_name: () => token.nonkeyword(/[A-Za-z_][A-Za-z0-9_]*|(\.[A-Za-z_][A-Za-z0-9_]*)+/),
+
+    number: () =>
+      token.nonkeyword(/0[xX][0-9A-Fa-f_]+|[0-9]+#[0-9A-Za-z@_]*|([0-9][0-9_]*\.?[0-9]*|\.[0-9]*)([eE][-+]?[0-9]+)?/),
+
+    _arithmetic_subscript: ($) =>
+      seq(
+        field('name', choice(alias($._arithmetic_name, sym('variable_name')), sym('arithmetic_char_code'))),
+        repeat1($._subscript)
+      ),
+
+    arithmetic_call: ($) =>
+      seq(
+        field('name', alias($._arithmetic_name, $.word)),
+        alias(sym('_arithmetic_call_start'), '('),
+        field('argument', optional($._arithmetic_list)),
+        ')'
       ),
 
     unary_expression: ($) =>
+      prec(PREC.PREFIX, seq(field('operator', operators('++', '--', '-', '+', '~', '!')), $._arithmetic_expression)),
+
+    binary_expression: ($) =>
       choice(
-        prec(PREC.PREFIX, seq(field('operator', tokenLiterals(1, '++', '--')), $._expression)),
-        prec(PREC.UNARY, seq(field('operator', tokenLiterals(1, '-', '+', '~')), $._expression)),
-        prec.right(PREC.UNARY, seq(field('operator', '!'), $._expression)),
-        prec.right(PREC.TEST, seq(field('operator', sym('test_operator')), $._expression))
-      ),
-
-    postfix_expression: ($) =>
-      prec(PREC.POSTFIX, seq($._expression, field('operator', arithmeticOperators('++', '--')))),
-
-    parenthesized_expression: ($) => seq('(', $._expression, ')'),
-
-    _regex_match_expression: ($) =>
-      choice($._regex_match_literal, alias($._regex_match_concatenation, $.concatenation)),
-
-    _regex_match_literal: ($) =>
-      choice(
-        alias(sym('_regex_no_space'), sym('regex')),
-        alias(sym('_literal_dollar'), sym('regex')),
-        $.word,
-        $.string,
-        $.raw_string,
-        $.ansi_c_string,
-        $.expansion,
-        $.variable_ref,
-        $.command_substitution,
-        $.arithmetic_expansion
-      ),
-
-    _regex_match_concatenation: ($) =>
-      prec(
-        -1,
-        seq(
-          $._regex_match_literal,
-          repeat1(seq(choice(sym('_concat_regex'), alias(/`\s*`/, '``')), $._regex_match_literal))
-        )
-      ),
-
-    _literal: ($) =>
-      choice($._primary_expression, $.concatenation, alias(prec(-2, repeat1($._special_character)), $.word)),
-
-    _primary_expression: ($) =>
-      choice(
-        $.qualified_expression,
-        $._expansion_or_variable,
-        $.glob_pattern,
-        $._word_or_word_with_colon,
-        alias(sym('test_operator'), $.word),
-        alias(sym('escaped_open_paren'), $.word),
-        alias(sym('escaped_close_paren'), $.word),
-        $.string,
-        $.raw_string,
-        $.translated_string,
-        $.ansi_c_string,
-        $.number,
-        $.command_substitution,
-        $.process_substitution,
-        $.arithmetic_expansion,
-        $.brace_expression,
-
-        alias(sym('_literal_dollar'), $.word)
-      ),
-
-    _limited_primary_expression: ($) =>
-      choice(
-        $.expansion,
-        $.variable_ref,
-        $.string,
-        $.raw_string,
-        $.translated_string,
-        $.ansi_c_string,
-        $.number,
-        $.command_substitution,
-        $.process_substitution,
-        $.arithmetic_expansion
-      ),
-
-    _expansion_or_variable: ($) => choice($.expansion, $.variable_ref),
-
-    arithmetic_expansion: ($) =>
-      prec(
-        4,
-        choice(
-          seq(
-            alias(seq(sym('_bare_dollar'), '(('), '$(('),
-            optional($.arithmetic_base),
-            commaSep1($._arithmetic_expression),
-            '))'
-          ),
-          seq(alias(seq(sym('_bare_dollar'), '['), '$['), $._arithmetic_expression, ']')
-        )
-      ),
-
-    brace_expression: ($) =>
-      seq(
-        alias(sym('_brace_expr_start'), '{'),
-        alias(token.nonkeyword(token.immediate(/-?\d+/)), $.number),
-        token.nonkeyword(token.immediate('..')),
-        alias(token.nonkeyword(token.immediate(/-?\d+/)), $.number),
-        optional(
-          seq(token.nonkeyword(token.immediate('..')), alias(token.nonkeyword(token.immediate(/-?\d+/)), $.number))
-        ),
-        '}'
-      ),
-
-    _glob_innards: () =>
-      token(
-        choice(
-          seq(
-            choice(
-              /\*\*/,
-              /\*/,
-              /\?/,
-              /\[[!^]?(\\.|[^\]\\\n])*\]/,
-              /<[0-9]*-[0-9]*>/,
-              /\{[^}]*,[^}]*\}/,
-              /\([^)|]*(\|[^)|]*)+\)/
-            ),
-            repeat(
-              choice(
-                /[^\s'"*?\u005B{()}<=\];\\]/,
-                /\\./,
-                /\*\*/,
-                /\*/,
-                /\?/,
-                /\[[!^]?(\\.|[^\]\\\n])*\]/,
-                /<[0-9]*-[0-9]*>/,
-                /\{[^}]+,[^}]*\}/,
-                /~/,
-                /\([^)|]*(\|[^)|]*)+\)/
-              )
-            )
-          ),
-
-          seq(
-            repeat1(choice(/[^\s'"*?\u005B{()}<=\];#\\]/, /\\./)),
-            choice(
-              /\*\*/,
-              /\*/,
-              /\?/,
-              /\[[!^]?(\\.|[^\]\\\n])*\]/,
-              /<[0-9]*-[0-9]*>/,
-              /\{[^}]*,[^}]*\}/,
-              /\([^)|]*(\|[^)|]*)+\)/
-            ),
-            repeat(
-              choice(
-                /[^\s'"*?\u005B{()}<=\];\\]/,
-                /\\./,
-                /\*\*/,
-                /\*/,
-                /\?/,
-                /\[[!^]?(\\.|[^\]\\\n])*\]/,
-                /<[0-9]*-[0-9]*>/,
-                /\{[^}]+,[^}]*\}/,
-                /~/,
-                /\([^)|]*(\|[^)|]*)+\)/
-              )
-            )
-          )
-        )
-      ),
-
-    qualified_expression: ($) =>
-      prec(
-        2,
-        seq(
-          field('expression', choice($.expansion, $.command_substitution, $.variable_ref, $.string)),
-          field('qualifier', $.zsh_glob_qualifier)
-        )
-      ),
-
-    _glob_suffix: ($) =>
-      prec.right(
-        choice(
-          seq(field('qualifier', $.zsh_glob_qualifier), optional(field('modifier', $.zsh_glob_modifier))),
-          field('modifier', $.zsh_glob_modifier)
-        )
-      ),
-
-    glob_pattern: ($) =>
-      prec.dynamic(
-        -1,
-        prec.right(
-          choice(
+        ...ARITHMETIC_OPERATORS.map(([literals, precedence, associativity = 'left']) =>
+          prec[associativity](
+            precedence,
             seq(
-              optional(field('flags', $.zsh_extended_glob_flags)),
-              field('pattern', $._glob_innards),
-
-              repeat(seq(field('flags', $.zsh_extended_glob_flags), field('pattern', choice($._glob_innards, $.word)))),
-              optional($._glob_suffix)
-            ),
-
-            seq(field('flags', $.zsh_extended_glob_flags), field('pattern', choice($.variable_ref, $.expansion))),
-
-            prec(1, seq(optional(field('flags', $.zsh_extended_glob_flags)), field('pattern', $.word), $._glob_suffix))
+              field('left', $._arithmetic_expression),
+              field('operator', operators(...literals)),
+              field('right', $._arithmetic_expression)
+            )
           )
         )
       ),
 
-    zsh_extended_glob_flags: () => sym('_zsh_extended_glob_flags'),
-
-    _arithmetic_expression: ($) =>
-      prec(
-        1,
-        choice(
-          $._arithmetic_literal,
-          alias($._arithmetic_unary_expression, $.unary_expression),
-          alias($._arithmetic_ternary_expression, $.ternary_expression),
-          alias($._arithmetic_binary_expression, $.binary_expression),
-          alias($._arithmetic_postfix_expression, $.postfix_expression),
-          alias($._arithmetic_parenthesized_expression, $.parenthesized_expression),
-          $.arithmetic_call,
-          $.command_substitution
-        )
-      ),
-
-    _arithmetic_literal: ($) =>
-      prec(
-        1,
-        choice(
-          alias($._arithmetic_concatenation, $.concatenation),
-          alias(sym('_arithmetic_word'), $.word),
-          alias($._arithmetic_subscript, $.subscript),
-          alias($._arithmetic_number, $.number),
-          alias($._arithmetic_expanded_number, $.number),
-          alias(token.nonkeyword('?'), $.word),
-          sym('arithmetic_char_code'),
-          $.arithmetic_expansion,
-          $.variable_ref,
-          $.expansion,
-          $.string
-        )
-      ),
-
-    _arithmetic_binary_expression: ($) => createBinaryExpression(OPERATOR_TABLES.ARITHMETIC, $._arithmetic_expression),
-
-    _arithmetic_ternary_expression: ($) =>
+    ternary_expression: ($) =>
       prec.right(
         PREC.TERNARY,
         seq(
           field('condition', $._arithmetic_expression),
           token.nonkeyword('?'),
           field('consequence', $._arithmetic_expression),
-          alias(sym('_ternary_colon'), ':'),
+          token.nonkeyword(':'),
           field('alternative', $._arithmetic_expression)
         )
       ),
 
-    _arithmetic_unary_expression: ($) =>
-      prec(
-        PREC.PREFIX,
-        seq(field('operator', arithmeticOperators('++', '--', '-', '+', '~', '!')), $._arithmetic_expression)
-      ),
+    postfix_expression: ($) =>
+      prec(PREC.POSTFIX, seq($._arithmetic_expression, field('operator', operators('++', '--')))),
 
-    _arithmetic_postfix_expression: ($) =>
-      prec(PREC.POSTFIX, seq($._arithmetic_expression, field('operator', arithmeticOperators('++', '--')))),
+    parenthesized_expression: ($) => seq('(', $._arithmetic_list, ')'),
 
-    _arithmetic_parenthesized_expression: ($) => seq('(', commaSep1($._arithmetic_expression), ')'),
-
-    _arithmetic_concatenation: ($) =>
-      prec.left(seq($._arithmetic_piece, repeat1(seq(sym('_concat'), $._arithmetic_piece)))),
-    _arithmetic_piece: ($) =>
-      choice(
-        sym('arithmetic_char_code'),
-        alias(sym('_arithmetic_word'), $.word),
-        alias($._arithmetic_number, $.number),
-        $.variable_ref,
-        $.expansion,
-        $.command_substitution,
-        $.arithmetic_expansion,
-        $.string
-      ),
-
-    _arithmetic_subscript: ($) =>
-      prec.left(
-        seq(
-          field('name', choice(alias(sym('_arithmetic_word'), sym('variable_name')), sym('arithmetic_char_code'))),
-          '[',
-          $._subscript_body_with_string,
-          ']'
-        )
-      ),
-
-    // 10#$month: an expansion supplies the digits
-    _arithmetic_expanded_number: ($) =>
-      seq(token.nonkeyword(prec(1, /[0-9]+#/)), choice($.variable_ref, $.expansion, $.command_substitution)),
-
-    _arithmetic_number: () =>
-      token.nonkeyword(
-        prec(
-          1,
-
-          /0[xX][0-9A-Fa-f]+|[0-9]+#[0-9A-Za-z@_]+|([0-9]+\.?[0-9]*|\.[0-9]*)([eE][-+]?[0-9]+)?/
-        )
-      ),
-
-    arithmetic_base: () => token(/\[##?[0-9]+(_[0-9]*)?\]/),
-
-    arithmetic_call: ($) =>
-      prec(
-        2,
-        seq(
-          field('name', alias(sym('_arithmetic_word'), $.word)),
-          '(',
-          optional(
-            seq(
-              field('argument', $._arithmetic_expression),
-              repeat(seq(token.nonkeyword(','), field('argument', $._arithmetic_expression)))
-            )
-          ),
-          ')'
-        )
-      ),
+    _word: ($) => choice($._word_part, $.concatenation),
 
     concatenation: ($) =>
-      prec(
-        -1,
-        seq(
-          choice($._primary_expression, alias($._special_character, $.word)),
-          repeat1(
-            seq(
-              choice(sym('_concat'), alias(/`\s*`/, '``')),
-              choice(
-                $._primary_expression,
-                alias($._special_character, $.word),
-                alias($._comment_word, $.word),
+      seq($._word_part, repeat1(seq(sym('_concat'), choice($._word_part, alias($._hash_word, $.word))))),
 
-                sym('_peek_bare_dollar')
-              )
+    _word_part: ($) =>
+      choice(
+        $.word,
+        $.glob_pattern,
+        alias(sym('_glob_group'), $.glob_pattern),
+        sym('zsh_glob_qualifier'),
+        sym('zsh_glob_modifier'),
+        sym('zsh_extended_glob_flags'),
+        $.brace_expression,
+        alias(sym('_word_brace_start'), $.word),
+        alias(sym('_word_brace_end'), $.word),
+        alias($._bracket, $.word),
+        alias(sym('_literal_dollar'), $.word),
+        $.process_substitution,
+        $._quoted_or_expansion
+      ),
+
+    _quoted_or_expansion: ($) => choice($.string, $.raw_string, $.ansi_c_string, $._expansion),
+
+    _expansion: ($) => choice($.variable_ref, $.expansion, $.command_substitution, $.arithmetic_expansion),
+
+    // Literal braces at the start are a word of their own. Otherwise recovery from `{}{}{}` would read all the remaining
+    // text again after each block.
+    word: () =>
+      token(
+        choice(
+          seq(
+            choice(new RegExp(`[^#${WORD_BREAKS}]`), /\\[^\r\n]/),
+            repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/, LITERAL_BRACES))
+          ),
+          LITERAL_BRACES
+        )
+      ),
+
+    // A `#` starts a comment only at the start of a word.
+    _hash_word: () => token(prec(1, seq('#', repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/, LITERAL_BRACES))))),
+
+    // A bracket or brace that belongs to no pattern
+    _bracket: () => token(prec(-1, choice('{', '}', '[', ']'))),
+
+    glob_pattern: () =>
+      token(
+        seq(
+          optional(
+            seq(
+              choice(new RegExp(`[^#${WORD_BREAKS}]`), /\\[^\r\n]/),
+              repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/)),
+              optional(GLOB_ALTERNATIVES)
             )
           ),
-
-          optional(seq(sym('_concat'), sym('_peek_bare_dollar')))
+          GLOB_OPERATOR,
+          repeat(choice(PLAIN_CHARACTER, /\\[^\r\n]/, GLOB_OPERATOR, GLOB_ALTERNATIVES))
         )
       ),
 
-    _special_character: () =>
-      token(
-        prec(
-          -1,
-          choice(
-            token.immediate('{'),
-            token.immediate('}'),
-            token.immediate('['),
-            token.immediate(']'),
-            token.immediate(':')
-          )
-        )
+    brace_expression: ($) =>
+      seq(
+        alias(sym('_brace_range_start'), '{'),
+        $._range_bound,
+        token.nonkeyword(token.immediate('..')),
+        $._range_bound,
+        optional(seq(token.nonkeyword(token.immediate('..')), $._range_bound)),
+        token.nonkeyword(token.immediate('}'))
       ),
+
+    _range_bound: ($) => choice(alias($._range_number, $.number), alias($._range_letter, $.word)),
+
+    _range_number: () => token.nonkeyword(token.immediate(/-?\d+/)),
+
+    _range_letter: () => token.nonkeyword(token.immediate(/[A-Za-z]/)),
 
     string: ($) =>
       seq(
-        '"',
-        repeat(
-          seq(
-            choice(
-              $.string_content,
-              alias(sym('_literal_dollar'), $.string_content),
-
-              seq(sym('_bare_dollar'), alias($._string_content_after_dollar, $.string_content)),
-              $.expansion,
-              $.variable_ref,
-              $.command_substitution,
-
-              $.arithmetic_expansion
-            ),
-            optional(sym('_concat'))
-          )
-        ),
-        optional(sym('_raw_dollar')),
-        '"'
+        alias(sym('_string_start'), '"'),
+        repeat(choice($.string_content, alias(sym('_literal_dollar'), $.string_content), endedWord($._expansion))),
+        alias(sym('_string_end'), '"')
       ),
 
-    _string_content_after_dollar: () => token(/([^"`$\\^=~+A-Za-z0-9_]|\\(.|\r?\n))([^"`$\\]|\\(.|\r?\n))*/),
+    string_content: () => token.nonkeyword(prec(1, /([^"`$\\]|\\(.|\r?\n))+/)),
 
-    string_content: () => token(/([^"`$\\]|\\(.|\r?\n))+/),
+    raw_string: () => /'[^']*'/,
 
-    translated_string: ($) => prec(1, seq(sym('_bare_dollar'), $.string)),
+    ansi_c_string: () => /\$'([^'\\]|\\(.|\r?\n))*'/,
 
-    array: ($) => seq('(', repeat($._literal), ')'),
+    // Text with quotes and expansions up to a delimiter that depends on the construct: a pattern, a replacement, a
+    // default value, or the key of an associative array.
+    _operand: ($) => choice($._operand_part, alias($._operand_concatenation, $.concatenation)),
 
-    raw_string: () => seq("'", /[^']*/, "'"),
+    _operand_concatenation: ($) => seq($._operand_part, repeat1(seq(sym('_concat'), $._operand_part))),
 
-    ansi_c_string: () => prec(0, seq(alias(sym('_bare_dollar'), '$'), "'", /([^'\\]|\\(.|\r?\n))*/, "'")),
+    _operand_part: ($) => choice(alias(sym('_text'), $.word), $._quoted_or_expansion),
 
-    number: ($) =>
-      choice(
-        /-?(0x)?[0-9]+(#[0-9A-Za-z@_]+)?/,
-
-        seq(/-?(0x)?[0-9]+#/, choice($.expansion, $.command_substitution))
-      ),
-
-    variable_ref: ($) => prec.right(1, seq(alias(sym('_bare_dollar'), '$'), $._variable_ref)),
-
-    _variable_ref: ($) =>
+    variable_ref: ($) =>
       prec.right(
-        40,
         seq(
-          seq(optional($.expansion_style), choice($._special_variable_name, $._simple_variable_name)),
-          optional(seq('[', $._subscript_body, ']')),
+          alias(sym('_dollar'), '$'),
+          optional(sym('expansion_style')),
+          $._parameter,
+          repeat($._subscript),
           optional(field('modifier', $.expansion_modifier))
         )
       ),
 
-    dollar_variable: ($) =>
-      prec.right(
-        1,
-        seq(
-          alias(sym('_bare_dollar'), '$'),
-          optional($.expansion_style),
-          choice($._simple_variable_name, $._special_variable_name),
+    _parameter: ($) =>
+      choice(
+        alias($._simple_parameter, sym('simple_variable_name')),
+        alias($._special_parameter, sym('special_variable_name')),
+        alias(sym('_hash_parameter'), sym('special_variable_name'))
+      ),
 
-          optional(seq('[', $._subscript_body, ']'))
+    _simple_parameter: () => token.nonkeyword(token.immediate(/[A-Za-z_][A-Za-z0-9_]*/)),
+
+    _special_parameter: () => token.nonkeyword(token.immediate(/[0-9]+|[*@?$!-]/)),
+
+    _subscript: ($) =>
+      choice(
+        seq(
+          sym('_subscript_start'),
+          token.immediate('['),
+          choice(
+            field('index', sym('array_star')),
+            field('index', sym('array_at')),
+            seq($._subscript_index, repeat(seq(token.nonkeyword(','), $._subscript_index)))
+          ),
+          alias(sym('_subscript_end'), ']')
+        ),
+        seq(
+          sym('_subscript_text_start'),
+          token.immediate('['),
+          endedOperand(field('index', $._operand)),
+          alias(sym('_subscript_end'), ']')
         )
       ),
 
-    _expansion_variable_ref: ($) =>
-      seq(
-        choice(
-          $._simple_variable_name,
-          $._special_variable_name,
-          $._raw_command_expansion,
-          $._limited_primary_expression
+    _subscript_index: ($) =>
+      choice(
+        seq(
+          optional(field('flags', alias(sym('_subscript_flags'), sym('zsh_array_subscript_flags')))),
+          field('index', $._arithmetic)
         ),
-
-        repeat(seq('[', $._subscript_body, ']'))
+        seq(
+          field('flags', alias(sym('_subscript_pattern_flags'), sym('zsh_array_subscript_flags'))),
+          endedOperand(field('index', $._operand))
+        )
       ),
 
-    expansion_substring: ($) => $._expansion_max_length,
-
-    expansion_default_list: ($) => repeat1(choice($._literal, alias(sym('_default_word'), $.word))),
-
-    _expansion_default_value: ($) => choice($.expansion_default_list, sym('_empty_value')),
-
-    expansion_default: ($) =>
-      prec(
-        5,
-        seq(
-          optional(field('name', $._expansion_variable_ref)),
+    // `:h`, `:t2`, `:s/a/b/` and so on
+    expansion_modifier: ($) =>
+      prec.right(
+        repeat1(
           choice(
-            seq(token.immediate('-'), field('default', $._expansion_default_value)),
-
-            seq(token.immediate(':-'), field('default', $._expansion_default_value)),
-            seq(token.immediate('+'), field('default', $._expansion_default_value)),
-            seq(token.immediate(':+'), field('default', $._expansion_default_value)),
-            seq(token.immediate(':='), field('default', $._expansion_default_value)),
-            seq(token.immediate('='), field('default', $._expansion_default_value)),
-            seq(token.immediate('::='), field('default', $._expansion_default_value)),
-            seq(token.immediate('?'), field('default', $._expansion_default_value)),
-            seq(token.immediate(':?'), field('default', $._expansion_default_value))
+            sym('_modifier'),
+            seq(
+              sym('_modifier_substitute_start'),
+              endedOperand(field('search', $._operand)),
+              optional(seq(sym('_substitute_separator'), endedOperand(field('replace', $._operand)))),
+              sym('_modifier_substitute_end')
+            )
           )
         )
       ),
 
+    expansion: ($) =>
+      seq(
+        alias(sym('_expansion_start'), '${'),
+        optional(
+          choice(
+            seq(field('flags', $.expansion_flags), optional(field('style', sym('expansion_style')))),
+            seq(field('style', sym('expansion_style')), optional(field('flags', $.expansion_flags)))
+          )
+        ),
+        optional(
+          choice(
+            $._expansion_name,
+            $.expansion_default,
+            $.expansion_pattern,
+            $.expansion_array,
+            $.expansion_substring,
+            $.expansion_with_modifier
+          )
+        ),
+        alias(sym('_expansion_end'), '}')
+      ),
+
+    expansion_flags: () => token.immediate(/\(([^()]|\(([^()]|\(([^()]|\([^()]*\))*\))*\))+\)/),
+
+    _expansion_name: ($) =>
+      seq(field('name', choice($._parameter, endedWord($._quoted_or_expansion))), repeat($._subscript)),
+
+    expansion_default: ($) =>
+      seq(
+        optional($._expansion_name),
+        field('operator', sym('default_operator')),
+        optional(field('default', $.expansion_default_list))
+      ),
+
+    expansion_default_list: ($) => repeat1(endedWord($._operand)),
+
     expansion_pattern: ($) =>
       seq(
-        field('name', $._expansion_variable_ref),
+        optional($._expansion_name),
         choice(
-          seq(sym('_hash_pattern'), optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))),
+          seq(field('operator', sym('pattern_operator')), endedOperand(field('pattern', $._operand))),
           seq(
-            sym('_double_hash_pattern'),
-            optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))
-          ),
-          seq(token.immediate('%'), optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))),
-          seq(token.immediate('%%'), optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))),
-          seq(
-            token.immediate(':'),
-            sym('_hash_pattern'),
-            optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))
-          ),
-          seq(
-            token.immediate(':'),
-            sym('_double_hash_pattern'),
-            optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))
-          ),
-          seq(
-            token.immediate(':'),
-            token.immediate('%'),
-            optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))
-          ),
-          seq(
-            token.immediate(':'),
-            token.immediate('%%'),
-            optional(seq(sym('_pattern_suffix_start'), field('pattern', $._param_pattern)))
-          ),
-          seq(
-            token.immediate('//'),
-            sym('_pattern_start'),
-            field('pattern', $._param_pattern_no_slash),
-            optional(
-              seq(
-                token.immediate('/'),
-                optional(
-                  repeat1(choice(field('replacement', $._param_replacement), alias(token.immediate('/'), $.word)))
-                )
-              )
-            )
-          ),
-          seq(
-            token.immediate('/'),
-            sym('_pattern_start'),
-            field('pattern', $._param_pattern_no_slash),
-            optional(
-              seq(
-                token.immediate('/'),
-                optional(
-                  repeat1(choice(field('replacement', $._param_replacement), alias(token.immediate('/'), $.word)))
-                )
-              )
-            )
-          ),
-          seq(
-            token.immediate(':'),
-            token.immediate('/'),
-            sym('_pattern_start'),
-            field('pattern', $._param_pattern_no_slash),
-            optional(
-              seq(
-                token.immediate('/'),
-                optional(
-                  repeat1(choice(field('replacement', $._param_replacement), alias(token.immediate('/'), $.word)))
-                )
-              )
-            )
+            field('operator', sym('substitute_operator')),
+            endedOperand(field('pattern', $._operand)),
+            optional(seq(sym('_substitute_separator'), endedOperand(field('replacement', $._operand))))
           )
         )
       ),
 
     expansion_array: ($) =>
+      seq($._expansion_name, field('operator', sym('array_operator')), endedWord(field('array', $._operand))),
+
+    expansion_substring: ($) =>
       seq(
-        field('name', $._expansion_variable_ref),
-        choice(
-          seq(token.immediate(':'), token.immediate('|'), field('array', $._literal)),
-          seq(token.immediate(':'), token.immediate('*'), field('array', $._literal)),
-          seq(token.immediate(':'), token.immediate('^'), field('array', $._literal)),
-          seq(token.immediate(':'), token.immediate('^'), token.immediate('^'), field('array', $._literal))
-        )
-      ),
-
-    // A zero-width end token lets all contexts share the modifier states.
-    expansion_modifier: ($) =>
-      prec.right(
-        4,
-        seq(
-          repeat1(
-            choice(
-              token.immediate(/:[aAce]/),
-              token.immediate(/:h[0-9]*/),
-              token.immediate(/:[lpPqQr]/),
-
-              seq(
-                token.immediate(/:g?s\//),
-                sym('_pattern_start'),
-                field('search', $._param_pattern_no_slash),
-                token.immediate('/'),
-                optional(field('replace', $._param_replacement)),
-                optional(seq(token.immediate('/'), optional(token.immediate(':G'))))
-              ),
-              token.immediate(/:[&ux]/),
-              token.immediate(/:t[0-9]*/),
-
-              sym('_modifier_other')
-            )
-          ),
-          sym('_subst_end')
-        )
-      ),
-
-    expansion_with_modifier: ($) =>
-      seq(optional(field('name', $._expansion_variable_ref)), field('modifier', $.expansion_modifier)),
-
-    // A word can also start with a style character. Consume the prefix
-    // before the word lexer takes the entire parameter, e.g. ${+commands[ls]}.
-    expansion_style: () => token.nonkeyword(token.immediate(/[#!+]|[=~^]+/)),
-
-    expansion: ($) =>
-      seq(
-        prec(2, alias(seq(sym('_bare_dollar'), sym('_brace_start')), '${')),
-        choice(
-          prec.right(10, seq(field('style', $.expansion_style), field('flags', $.expansion_flags), $._expansion_body)),
-          prec.right(10, seq(field('style', $.expansion_style), $._expansion_body)),
-          prec.left(10, seq(field('flags', $.expansion_flags), $._expansion_body)),
-
-          prec.right(11, seq(field('flags', $.expansion_flags), field('style', $.expansion_style), $._expansion_body)),
-
-          prec.left(9, field('flags', $.expansion_flags)),
-          prec.left($._expansion_body)
-        ),
-        '}'
-      ),
-
-    expansion_flags: () => token.immediate(/\(([^()]|\(([^()]|\([^()]*\))*\))+\)/),
-
-    _expansion_body: ($) =>
-      prec(
-        1,
-        choice(
-          $.expansion_with_modifier,
-
-          $.expansion_substring,
-
-          $.expansion_pattern,
-          $.expansion_default,
-          $.expansion_array,
-
-          field('name', choice($._expansion_variable_ref, $.expansion, $.string, $.raw_string, $.command_substitution))
-        )
-      ),
-
-    _expansion_max_length_variable_ref: ($) =>
-      prec.left(
-        1,
-        seq(
-          alias(sym('_bare_dollar'), '$'),
-          seq(optional($.expansion_style), choice($._special_variable_name, $._simple_variable_name)),
-          optional(seq('[', $._subscript_body, ']'))
-        )
-      ),
-
-    _expansion_max_length: ($) =>
-      seq(
-        field('name', $._expansion_variable_ref),
-        token.immediate(':'),
-        choice(
-          seq(field('offset', $._expansion_max_length_expression), optional($._expansion_length)),
-          $._expansion_length
-        ),
+        $._expansion_name,
+        alias(sym('_substring_operator'), ':'),
+        field('offset', $._substring_number),
+        optional(seq(alias(sym('_substring_operator'), ':'), field('length', $._substring_number))),
         optional(field('modifier', $.expansion_modifier))
       ),
 
-    _expansion_length: ($) => seq(':', optional(field('length', $._expansion_max_length_expression))),
+    _substring_number: ($) => seq(optional($._arithmetic_expression), sym('_arithmetic_end')),
 
-    _expansion_max_length_expression: ($) =>
-      choice(
-        alias($._expansion_max_length_variable_ref, $.variable_ref),
-        $.number,
-        $.arithmetic_expansion,
-        $.expansion,
-        $.parenthesized_expression,
-        $.command_substitution,
-        alias(sym('_arithmetic_word'), $.word),
-        alias($._arithmetic_subscript, $.subscript),
-        sym('arithmetic_char_code'),
-        alias($._expansion_max_length_unary_expression, $.unary_expression),
-        alias($._expansion_max_length_binary_expression, $.binary_expression)
-      ),
-    _expansion_max_length_unary_expression: ($) =>
-      prec(PREC.PREFIX, seq(field('operator', choice('-', '+')), $._expansion_max_length_expression)),
-    _expansion_max_length_binary_expression: ($) => {
-      /** @type {OperatorTable} */
-      const table = [
-        [choice('+', '-'), PREC.ADD],
-        [choice('*', '/', '%'), PREC.MULTIPLY],
-      ];
-
-      return createBinaryExpression(table, $._expansion_max_length_expression);
-    },
-
-    _concatenation_in_expansion_regex: ($) =>
-      prec(
-        -2,
-        seq(
-          choice(
-            sym('regex'),
-            $.dollar_variable,
-            $.expansion,
-            $.string,
-            $.raw_string,
-            $.ansi_c_string,
-            $.command_substitution,
-            alias(sym('_expansion_word'), $.word)
-          ),
-          repeat1(
-            seq(
-              choice(sym('_concat'), alias(/`\s*`/, '``')),
-              choice(
-                sym('regex'),
-                $.dollar_variable,
-                $.expansion,
-                $.string,
-                $.raw_string,
-                $.ansi_c_string,
-                $.command_substitution,
-                alias(sym('_expansion_word'), $.word)
-              )
-            )
-          )
-        )
-      ),
-
-    _concatenation_in_expansion_regex_no_slash: ($) =>
-      prec(
-        -2,
-        seq(
-          choice(
-            alias(sym('_regex_no_slash'), sym('regex')),
-            token.immediate(/\s+/),
-            $.dollar_variable,
-            $.expansion,
-            $.string,
-            $.raw_string,
-            $.ansi_c_string,
-            $.command_substitution,
-            alias(sym('_expansion_word'), $.word)
-          ),
-          repeat1(
-            seq(
-              choice(sym('_concat'), alias(/`\s*`/, '``')),
-              choice(
-                alias(sym('_regex_no_slash'), sym('regex')),
-                token.immediate(/\s+/),
-                $.dollar_variable,
-                $.expansion,
-                $.string,
-                $.raw_string,
-                $.ansi_c_string,
-                $.command_substitution,
-                alias(sym('_expansion_word'), $.word)
-              )
-            )
-          )
-        )
-      ),
-
-    _concatenation_in_expansion_regex_replacement: ($) =>
-      prec(
-        -2,
-        seq(
-          choice(
-            alias(sym('_regex_no_slash'), sym('regex')),
-            token.immediate(/\s+/),
-            $.dollar_variable,
-            $.expansion,
-            $.string,
-            $.raw_string,
-            $.ansi_c_string,
-            $.command_substitution,
-            alias(sym('_expansion_word'), $.word)
-          ),
-          repeat1(
-            seq(
-              choice(sym('_concat'), alias(/`\s*`/, '``')),
-              choice(
-                alias(sym('_regex_no_slash'), sym('regex')),
-                $.dollar_variable,
-                $.expansion,
-                $.string,
-                $.raw_string,
-                $.ansi_c_string,
-                $.command_substitution,
-                alias(sym('_expansion_word'), $.word)
-              )
-            )
-          )
-        )
-      ),
-
-    _raw_command_expansion: ($) => seq(alias(seq(sym('_bare_dollar'), '('), '$('), $._statements, ')'),
+    expansion_with_modifier: ($) => seq(optional($._expansion_name), field('modifier', $.expansion_modifier)),
 
     command_substitution: ($) =>
-      prec(
-        1,
-        choice(
-          seq(alias(seq(sym('_bare_dollar'), '('), '$('), $._statements, ')'),
-          seq(alias(seq(sym('_bare_dollar'), '('), '$('), field('redirect', $.file_redirect), ')'),
-          prec(1, seq('`', $._statements, '`'))
-        )
-      ),
-
-    process_substitution: ($) => seq(choice('<(', '>(', prec(-1, '=(')), $._statements, ')'),
-
-    _extglob_blob: ($) =>
       choice(
-        sym('extglob_pattern'),
-        seq(sym('extglob_pattern'), repeat1(seq($._extglob_nonpiece, optional(sym('extglob_pattern'))))),
-
-        seq($._extglob_nonpiece, repeat1(seq(sym('extglob_pattern'), optional($._extglob_nonpiece))))
+        seq(sym('_command_start'), '$(', optional($._statements), alias(sym('_command_end'), ')')),
+        seq(alias(sym('_backquote_start'), '`'), optional($._statements), alias(sym('_backquote_end'), '`'))
       ),
 
-    _extglob_nonpiece: ($) => choice($.string, $.raw_string, $.expansion, $.variable_ref, $.command_substitution),
+    process_substitution: ($) => seq(sym('_process_start'), optional($._statements), alias(sym('_command_end'), ')')),
 
-    comment: () => token(prec(-20, /#[^\r\n]*/)),
-
-    _comment_word: () =>
-      token.immediate(
-        prec(
-          -8,
-          seq(
-            choice(noneOf(...SPECIAL_CHARACTERS), seq('\\', noneOf(String.raw`\s`))),
-            repeat(choice(noneOf(...SPECIAL_CHARACTERS), seq('\\', noneOf(String.raw`\s`)), String.raw`\ `))
-          )
-        )
-      ),
-
-    _simple_variable_name: () => sym('simple_variable_name'),
-
-    _special_variable_name: () => choice(sym('special_variable_name'), sym('_raw_dollar')),
-
-    // A balanced {...} with no blank, separator, ',' or '.' inside is a
-    // literal part of a word in zsh ({}, {b}, x@{upstream}, a{b}c), e.g.
-    // `find . -exec ls {} +` in a brace group, where the '}' must not close
-    // the group. (With ',' or '..' it's a brace expansion, scanned
-    // separately; at a command start '{' opens a group, and the scanner
-    // emits that first.)
-    _word: () =>
-      token(
-        seq(
-          choice(
-            noneOf('#', ':', ...SPECIAL_CHARACTERS),
-            seq('\\', noneOf(String.raw`\s`)),
-            seq('{', repeat(noneOf(',', '.', ...SPECIAL_CHARACTERS)), '}')
-          ),
-          repeat(
-            choice(
-              noneOf(...SPECIAL_CHARACTERS),
-              seq('\\', noneOf(String.raw`\s`)),
-              String.raw`\ `,
-              seq('{', repeat(noneOf(',', '.', ...SPECIAL_CHARACTERS)), '}')
-            )
-          )
-        )
-      ),
-
-    word: ($) => $._word,
-
-    _word_with_colon: ($) =>
-      prec.right(1, seq($._word, token.immediate(':'), repeat1(choice(token.immediate(':'), $._word)))),
-
-    _word_or_word_with_colon: ($) => choice($.word, alias($._word_with_colon, $.word)),
-
-    _terminator: () =>
-      choice(';', /\n/, alias(/&([ \t]*;)?/, '&'), alias(/&!([ \t]*;)?/, '&!'), alias(/&\|([ \t]*;)?/, '&|')),
-
-    _case_body_terminator: () =>
-      choice(';', /\n/, alias(/&([ \t]*;)?/, '&'), alias(/&!([ \t]*;)?/, '&!'), alias(/&\|([ \t]*;)?/, '&|')),
-
-    _case_item_statements: ($) =>
-      prec(
-        1,
-        seq(
-          repeat(seq($._statement_or_comment, optional($.comment), $._case_body_terminator)),
-          $._statement_or_comment,
-          optional($.comment),
-          optional($._case_body_terminator)
-        )
-      ),
-
-    _param_pattern: ($) =>
-      seq(
-        optional(choice(token.immediate('%'), token.immediate('#'))),
-        choice(
-          alias(sym('_literal_dollar'), $.word),
-          $.dollar_variable,
-          sym('regex'),
-          $.string,
-          $.raw_string,
-          alias(token.immediate(/\s+/), $.word),
-
-          $.glob_pattern,
-          $.expansion,
-          $.command_substitution,
-          $.arithmetic_expansion,
-          $.ansi_c_string,
-
-          alias(sym('_expansion_word'), $.word),
-          alias($._concatenation_in_expansion_regex, $.concatenation)
-        )
-      ),
-
-    _param_pattern_no_slash: ($) =>
-      seq(
-        optional(choice(token.immediate('%'), token.immediate('#'))),
-        choice(
-          alias(sym('_literal_dollar'), $.word),
-          alias(sym('_regex_no_slash'), sym('regex')),
-          alias(token.immediate(/\s+/), $.word),
-          alias(sym('_expansion_word'), $.word),
-          $.string,
-          $.raw_string,
-
-          $.glob_pattern,
-          $.expansion,
-          $.dollar_variable,
-          $.command_substitution,
-          $.arithmetic_expansion,
-          $.ansi_c_string,
-
-          alias($._concatenation_in_expansion_regex_no_slash, $.concatenation)
-        )
-      ),
-
-    _param_replacement: ($) =>
+    arithmetic_expansion: ($) =>
       choice(
-        alias(token.immediate(/\s+/), $.word),
-        alias(sym('_default_word'), $.word),
-        alias(sym('_literal_dollar'), $.word),
-        alias(prec(-2, repeat1($._special_character)), $.word),
-        alias(sym('_regex_no_slash'), sym('regex')),
-        alias(sym('_expansion_word'), $.word),
-        $.string,
-        $.raw_string,
-        $.ansi_c_string,
-        $.expansion,
-        $.variable_ref,
-        $.command_substitution,
-        $.arithmetic_expansion,
-        alias($._concatenation_in_expansion_regex_replacement, $.concatenation),
-        $.array
+        seq(
+          sym('_arithmetic_expansion_start'),
+          '$((',
+          optional($.arithmetic_base),
+          optional($._arithmetic_list),
+          alias(sym('_arithmetic_close'), '))')
+        ),
+        seq(alias(sym('_bracket_arithmetic_start'), '$['), $._arithmetic_list, alias(sym('_subscript_end'), ']'))
       ),
+
+    arithmetic_base: () => token(/\[##?[0-9]*(_[0-9]*)?\]/),
+
+    comment: () => token(prec(-10, /#[^\r\n]*/)),
   },
 });
 
-/** @param {...string} characters */
-function noneOf(...characters) {
-  const negatedString = characters
-    .map((c) => {
-      if (c === '\\') return String.raw`\\`;
-      if (c === '[') return String.raw`\[`;
-      if (c === ']') return String.raw`\]`;
-      if (c === '^') return String.raw`\^`;
-      if (c === '-') return String.raw`\-`;
-      return c;
-    })
-    .join('');
-  return new RegExp(`[^${negatedString}]`);
-}
-
-/** @param {RuleOrLiteral} rule */
-function commaSep(rule) {
-  return optional(commaSep1(rule));
-}
-
-/** @param {RuleOrLiteral} rule */
-function commaSep1(rule) {
-  return seq(rule, repeat(seq(token.nonkeyword(','), rule)));
-}
-
 /**
- * @param {number} precedence
- * @param {...string} literals
+ * The scanner ends each word with an empty token, so what may follow the word does not multiply the states inside it.
+ *
+ * @param {RuleOrLiteral} rule
  */
-function tokenLiterals(precedence, ...literals) {
-  return choice(...literals.map((l) => token(prec(precedence, l))));
+function endedWord(rule) {
+  return seq(rule, sym('_word_end'));
 }
 
-/**
- * @param {OperatorTable} operators
- * @param {RuleOrLiteral} operand
- * @param {RuleOrLiteral[]} specialCases
- */
-function createBinaryExpression(operators, operand, specialCases = []) {
-  return choice(
-    ...operators.map(([operator, precedence, associativity = 'left']) => {
-      const expression = seq(field('left', operand), field('operator', operator), field('right', operand));
-      return prec[associativity](precedence, expression);
-    }),
-    ...specialCases
-  );
+/** @param {RuleOrLiteral} operand */
+function endedOperand(operand) {
+  return seq(optional(operand), sym('_word_end'));
 }
 
-/**
- * @param {'expression' | 'arithmetic'} context
- * @returns {OperatorTable}
- */
-function operatorTable(context) {
-  const precedences = context === 'expression' ? PREC : ARITHMETIC_PREC;
-  // Zsh words may contain punctuation. Arithmetic operators must also
-  // match next to operands, for example the minus sign in OPTIND-1.
-  const operator = context === 'expression' ? choiceOrOnly : arithmeticOperators;
-  return [
-    [operator('+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '^=', '|='), precedences.UPDATE, 'right'],
-    [context === 'expression' ? choice('=', '=~') : operator('='), precedences.ASSIGN, 'right'],
-    [operator('||'), precedences.LOGICAL_OR],
-    [operator('&&'), precedences.LOGICAL_AND],
-    [operator('|'), precedences.BITWISE_OR],
-    [operator('^'), precedences.BITWISE_XOR],
-    [operator('&'), precedences.BITWISE_AND],
-    [operator('==', '!='), precedences.EQUALITY],
-    [operator('<', '>', '<=', '>='), precedences.COMPARE],
-    [operator('<<', '>>'), precedences.SHIFT],
-    [operator('+', '-'), precedences.ADD],
-    [operator('*', '/', '%'), precedences.MULTIPLY],
-    [operator('**'), precedences.EXPONENT, 'right'],
-  ];
-}
-/**
- * @param {string} first
- * @param {...string} rest
- */
-function arithmeticOperators(first, ...rest) {
-  return choiceOrOnly(token.nonkeyword(first), ...rest.map((operator) => token.nonkeyword(operator)));
-}
-
-/**
- * @param {RuleOrLiteral} first
- * @param {...RuleOrLiteral} rest
- */
-function choiceOrOnly(first, ...rest) {
-  return rest.length === 0 ? first : choice(first, ...rest);
+/** @param {string[]} literals */
+function operators(...literals) {
+  const tokens = literals.map((literal) => token.nonkeyword(literal));
+  return choice(...tokens);
 }

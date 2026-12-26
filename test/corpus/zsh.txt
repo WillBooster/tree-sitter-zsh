@@ -32,9 +32,10 @@ logs=(**/*.log(.om[1,5]) "$cache"(Nm-1))
   (variable_assignment
     (variable_name)
     (array
-      (glob_pattern
+      (concatenation
+        (glob_pattern)
         (zsh_glob_qualifier))
-      (qualified_expression
+      (concatenation
         (string
           (variable_ref
             (simple_variable_name)))
@@ -171,27 +172,27 @@ DATA
 ---
 
 (program
-  (redirected_statement
-    (command
-      (command_name
-        (word)))
+  (command
+    (command_name
+      (word))
     (heredoc_redirect
-      (heredoc_start)
-      (heredoc_body
-        (command_substitution
-          (command
-            (command_name
-              (word))
-            (word))))
-      (heredoc_end)))
-  (redirected_statement
-    (command
-      (command_name
+      (heredoc_start)))
+  (heredoc_body
+    (command_substitution
+      (command
+        (command_name
+          (word))
         (word)))
+    (heredoc_content)
+    (heredoc_end))
+  (command
+    (command_name
+      (word))
     (heredoc_redirect
-      (heredoc_start)
-      (heredoc_body)
-      (heredoc_end))))
+      (heredoc_start)))
+  (heredoc_body
+    (heredoc_content)
+    (heredoc_end)))
 
 ========================
 Function names built from several pieces
@@ -227,7 +228,8 @@ function noop {}
       (string
         (expansion
           (expansion_default
-            name: (special_variable_name)))))
+            name: (special_variable_name)
+            operator: (default_operator)))))
     body: (compound_statement
       (command
         name: (command_name
@@ -247,7 +249,6 @@ function noop {}
   (function_definition
     name: (concatenation
       (word)
-      (word)
       (expansion
         name: (simple_variable_name)))
     body: (compound_statement
@@ -263,7 +264,6 @@ function noop {}
   (command
     name: (command_name
       (concatenation
-        (word)
         (word)
         (expansion
           name: (simple_variable_name))))
@@ -319,18 +319,17 @@ for x in a b; { print $x } > out
 ---
 
 (program
-  (redirected_statement
-    body: (command
-      name: (command_name
-        (word))
-      argument: (word)
-      argument: (word)
-      argument: (concatenation
-        (ansi_c_string)
-        (string
-          (variable_ref
-            (simple_variable_name)))
-        (ansi_c_string)))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)
+    argument: (word)
+    argument: (concatenation
+      (ansi_c_string)
+      (string
+        (variable_ref
+          (simple_variable_name)))
+      (ansi_c_string))
     redirect: (file_redirect
       destination: (word)))
   (for_statement
@@ -404,23 +403,37 @@ b="$x"]"$y"
     value: (variable_ref
       (simple_variable_name))
     (case_item
-      value: (extglob_pattern)
+      value: (concatenation
+        (word)
+        (string
+          (string_content))
+        (word))
       (command
         name: (command_name
           (word))))
     (case_item
-      value: (extglob_pattern)
+      value: (concatenation
+        (word)
+        (ansi_c_string)
+        (word))
       value: (ansi_c_string)
       (command
         name: (command_name
           (word))))
     (case_item
-      value: (extglob_pattern)
+      value: (concatenation
+        (word)
+        (raw_string)
+        (word)
+        (raw_string)
+        (word)
+        (raw_string)
+        (word))
       (command
         name: (command_name
           (word))))
     (case_item
-      value: (extglob_pattern)
+      value: (word)
       (command
         name: (command_name
           (word))))
@@ -439,21 +452,12 @@ b="$x"]"$y"
       name: (variable_name)
       value: (concatenation
         (word)
-        (word)
-        (word)
-        (word)
         (variable_ref
           (simple_variable_name))
         (word)))
     name: (command_name
       (word))
-    argument: (concatenation
-      (word)
-      (word)
-      (word)
-      (word)
-      (word)
-      (word))
+    argument: (word)
     argument: (word))
   (variable_assignment
     name: (variable_name)
@@ -491,11 +495,13 @@ print ${path::-1} ${path: : -2} ${path:1:-${#name}-1} ${path: start:_size} ${wor
     argument: (expansion
       (expansion_substring
         name: (simple_variable_name)
-        length: (number)))
+        length: (unary_expression
+          (number))))
     argument: (expansion
       (expansion_substring
         name: (simple_variable_name)
-        length: (number)))
+        length: (unary_expression
+          (number))))
     argument: (expansion
       (expansion_substring
         name: (simple_variable_name)
@@ -554,22 +560,22 @@ emoji[keycap_#]=1 emoji[keycap_#_plain]=2 colors[*.md]=3
     argument: (expansion
       name: (simple_variable_name)
       index: (number)))
-  (variable_assignments
+  (command
     (variable_assignment
       name: (subscript
         name: (variable_name)
         index: (word))
-      value: (number))
+      value: (word))
     (variable_assignment
       name: (subscript
         name: (variable_name)
         index: (word))
-      value: (number))
+      value: (word))
     (variable_assignment
       name: (subscript
         name: (variable_name)
         index: (word))
-      value: (number))))
+      value: (word))))
 
 ========================
 Arithmetic operators, assignments and calls with Zsh precedence
@@ -664,7 +670,8 @@ print $(( min(max(a, 1), b - c) + 10#$month ))
           argument: (binary_expression
             left: (word)
             right: (word)))
-        right: (number
+        right: (concatenation
+          (number)
           (variable_ref
             (simple_variable_name)))))))
 
@@ -762,8 +769,8 @@ private -aU files=( ${dir}/*.zsh(N) ) names=()
         (concatenation
           (expansion
             name: (simple_variable_name))
-          (glob_pattern
-            qualifier: (zsh_glob_qualifier)))))
+          (glob_pattern)
+          (zsh_glob_qualifier))))
     (variable_assignment
       name: (variable_name)
       value: (array))))
@@ -809,16 +816,16 @@ private=1 private[2]+=3
     argument: (word)
     (variable_assignment
       name: (variable_name)
-      value: (number)))
-  (variable_assignments
+      value: (word)))
+  (command
     (variable_assignment
       name: (variable_name)
-      value: (number))
+      value: (word))
     (variable_assignment
       name: (subscript
         name: (variable_name)
         index: (number))
-      value: (number))))
+      value: (word))))
 
 ========================
 Functions named by an expansion and bodies without braces
@@ -872,15 +879,14 @@ once() $0() b
         (word))))
   (function_definition
     name: (word)
-    body: (redirected_statement
-      body: (command
-        name: (command_name
-          (word)))
+    body: (command
+      name: (command_name
+        (word))
       redirect: (file_redirect
         destination: (word))
       redirect: (file_redirect
         descriptor: (file_descriptor)
-        destination: (number))))
+        destination: (word))))
   (function_definition
     name: (word)
     body: (command
@@ -926,10 +932,9 @@ time a | b && c
         name: (command_name
           (word)))))
   (timed_command
-    (redirected_statement
-      body: (command
-        name: (command_name
-          (word)))
+    (command
+      name: (command_name
+        (word))
       redirect: (file_redirect
         destination: (word))))
   (timed_command
@@ -970,7 +975,7 @@ time a | b && c
     (declaration_command
       (variable_assignment
         name: (variable_name)
-        value: (number)))))
+        value: (word)))))
 
 ========================
 Regular expressions that end in a dollar sign after an expansion
@@ -987,19 +992,21 @@ Regular expressions that end in a dollar sign after an expansion
         (binary_expression
           left: (variable_ref
             (simple_variable_name))
+          operator: (test_operator)
           right: (concatenation
             (expansion
               name: (simple_variable_name))
-            (regex))))
+            (word))))
       right: (binary_expression
         left: (variable_ref
           (simple_variable_name))
+        operator: (test_operator)
         right: (concatenation
           (command_substitution
             (command
               name: (command_name
                 (word))))
-          (regex))))))
+          (word))))))
 
 ========================
 Here-documents and here-strings after a line continuation
@@ -1015,19 +1022,18 @@ cat \
 ---
 
 (program
-  (redirected_statement
-    body: (command
-      name: (command_name
-        (word))
-      argument: (word))
+  (command
+    name: (command_name
+      (word))
+    argument: (word)
     redirect: (heredoc_redirect
-      (heredoc_start)
-      (heredoc_body)
-      (heredoc_end)))
-  (redirected_statement
-    body: (command
-      name: (command_name
-        (word)))
+      (heredoc_start)))
+  (heredoc_body
+    (heredoc_content)
+    (heredoc_end))
+  (command
+    name: (command_name
+      (word))
     redirect: (herestring_redirect
       (word))))
 
@@ -1068,21 +1074,20 @@ a=b > c d
 ---
 
 (program
-  (redirected_statement
-    body: (variable_assignment
+  (command
+    (variable_assignment
       name: (variable_name)
       value: (word))
     redirect: (file_redirect
       descriptor: (file_descriptor)
       destination: (word)))
-  (redirected_statement
-    body: (variable_assignments
-      (variable_assignment
-        name: (variable_name)
-        value: (word))
-      (variable_assignment
-        name: (variable_name)
-        value: (word)))
+  (command
+    (variable_assignment
+      name: (variable_name)
+      value: (word))
+    (variable_assignment
+      name: (variable_name)
+      value: (word))
     redirect: (file_redirect
       destination: (word)))
   (command
@@ -1120,11 +1125,10 @@ if ((a)){b;} elif ((c)){d;}
   (if_statement
     condition: (test_command
       (word))
-    body: (redirected_statement
-      body: (command
-        name: (command_name
-          (word))
-        argument: (word))
+    body: (command
+      name: (command_name
+        (word))
+      argument: (word)
       redirect: (file_redirect
         destination: (word))))
   (while_statement
@@ -1157,7 +1161,7 @@ if ((a)){b;} elif ((c)){d;}
       name: (subscript
         name: (variable_name)
         index: (word))
-      value: (number)))
+      value: (word)))
   (if_statement
     condition: (test_command
       (word))
@@ -1212,16 +1216,15 @@ a=${1:?usage: b <c> (d)} e="${1:-x & y}"
 ---
 
 (program
-  (variable_assignments
+  (command
     (variable_assignment
       name: (variable_name)
       value: (expansion
         (expansion_default
           name: (special_variable_name)
+          operator: (default_operator)
           default: (expansion_default_list
-            (concatenation
-              (word)
-              (word))
+            (word)
             (word)
             (word)
             (word)))))
@@ -1231,6 +1234,7 @@ a=${1:?usage: b <c> (d)} e="${1:-x & y}"
         (expansion
           (expansion_default
             name: (special_variable_name)
+            operator: (default_operator)
             default: (expansion_default_list
               (word)
               (word)
@@ -1245,29 +1249,32 @@ a=${b##$c *} d=${e/"$f" g/$h i}
 ---
 
 (program
-  (variable_assignments
+  (command
     (variable_assignment
       name: (variable_name)
       value: (expansion
         (expansion_pattern
           name: (simple_variable_name)
+          operator: (pattern_operator)
           pattern: (concatenation
-            (dollar_variable
+            (variable_ref
               (simple_variable_name))
-            (regex)))))
+            (word)))))
     (variable_assignment
       name: (variable_name)
       value: (expansion
         (expansion_pattern
           name: (simple_variable_name)
+          operator: (substitute_operator)
           pattern: (concatenation
             (string
               (variable_ref
                 (simple_variable_name)))
-            (regex))
-          replacement: (variable_ref
-            (simple_variable_name))
-          replacement: (regex))))))
+            (word))
+          replacement: (concatenation
+            (variable_ref
+              (simple_variable_name))
+            (word)))))))
 
 ========================
 Semicolons right after do, then and else
@@ -1316,7 +1323,7 @@ repeat $((a-1)) b+=c
       (binary_expression
         left: (word)
         right: (number)))
-    (variable_assignment
+    body: (variable_assignment
       name: (variable_name)
       value: (word))))
 
@@ -1399,7 +1406,7 @@ if ! f() { a } then b; fi
     condition: (negated_command
       (variable_assignment
         name: (variable_name)
-        value: (number)))
+        value: (word)))
     (command
       name: (command_name
         (word))))
@@ -1436,3 +1443,573 @@ if ! f() { a } then b; fi
     (command
       name: (command_name
         (word)))))
+
+========================
+Braces, groups and qualifiers as parts of a word
+========================
+
+print {1..3}{a..c} x{$a,b}y (a|b)c/*(.) d{,.e}(N) *("$f"|g)
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (concatenation
+      (brace_expression
+        (number)
+        (number))
+      (brace_expression
+        (word)
+        (word)))
+    (concatenation
+      (word)
+      (word)
+      (variable_ref
+        (simple_variable_name))
+      (word)
+      (word)
+      (word))
+    (concatenation
+      (glob_pattern)
+      (glob_pattern)
+      (zsh_glob_qualifier))
+    (concatenation
+      (glob_pattern)
+      (zsh_glob_qualifier))
+    (concatenation
+      (glob_pattern)
+      (glob_pattern)
+      (string
+        (variable_ref
+          (simple_variable_name)))
+      (glob_pattern))))
+
+========================
+Conditions joined by operators before a body without a separator
+========================
+
+if [[ a ]] && (( b )) { c } elif ! d || [[ e ]] { f } else { g }
+while (( h )) i j && k
+
+---
+
+(program
+  (if_statement
+    (list
+      (test_command
+        (word))
+      (test_command
+        (word)))
+    (compound_statement
+      (command
+        (command_name
+          (word)))
+      (elif_clause
+        (list
+          (negated_command
+            (command
+              (command_name
+                (word))))
+          (test_command
+            (word)))
+        (command
+          (command_name
+            (word)))
+        (else_clause
+          (command
+            (command_name
+              (word)))))))
+  (while_statement
+    (test_command
+      (word))
+    (list
+      (command
+        (command_name
+          (word))
+        (word))
+      (command
+        (command_name
+          (word))))))
+
+========================
+Case items that start with a hash, a group or a comment
+========================
+
+case $a in;
+  # b
+  (#c* | d e) f ;;
+  (g|h)i) j ;;
+  \?) k
+esac
+
+---
+
+(program
+  (case_statement
+    (variable_ref
+      (simple_variable_name))
+    (comment)
+    (case_item
+      (word)
+      (word)
+      (command
+        (command_name
+          (word))))
+    (case_item
+      (word)
+      (command
+        (command_name
+          (word))))
+    (case_item
+      (word)
+      (command
+        (command_name
+          (word))))))
+
+========================
+Function bodies on a later line
+========================
+
+function a()
+{ b }
+function () { c } d f > e
+foreach g (h i); do j; done
+
+---
+
+(program
+  (function_definition
+    (word)
+    (compound_statement
+      (command
+        (command_name
+          (word)))))
+  (function_definition
+    (compound_statement
+      (command
+        (command_name
+          (word))))
+    (word)
+    (word)
+    (file_redirect
+      (word)))
+  (foreach_statement
+    (simple_variable_name)
+    (word)
+    (word)
+    (do_group
+      (command
+        (command_name
+          (word))))))
+
+========================
+Braces inside parameter patterns and quoted ones
+========================
+
+a=${b/{c}/d} e="${b/{c}/d}"
+
+---
+
+(program
+  (command
+    (variable_assignment
+      (variable_name)
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (substitute_operator)
+          (word)
+          (word))))
+    (variable_assignment
+      (variable_name)
+      (string
+        (expansion
+          (expansion_pattern
+            (simple_variable_name)
+            (substitute_operator)
+            (word)))
+        (string_content)))))
+
+========================
+Here-documents that share a line and one inside a substitution
+========================
+
+a <<-B | c <<'D' && e
+	B$f
+	B
+$g
+D
+h $(i <<J
+k
+J
+) l
+
+---
+
+(program
+  (list
+    (pipeline
+      (command
+        (command_name
+          (word))
+        (heredoc_redirect
+          (heredoc_start)))
+      (command
+        (command_name
+          (word))
+        (heredoc_redirect
+          (heredoc_start))))
+    (command
+      (command_name
+        (word))))
+  (heredoc_body
+    (heredoc_content)
+    (variable_ref
+      (simple_variable_name))
+    (heredoc_content)
+    (heredoc_end))
+  (heredoc_body
+    (heredoc_content)
+    (heredoc_end))
+  (command
+    (command_name
+      (word))
+    (command_substitution
+      (command
+        (command_name
+          (word))
+        (heredoc_redirect
+          (heredoc_start)))
+      (heredoc_body
+        (heredoc_content)
+        (heredoc_end)))
+    (word)))
+
+========================
+Words after double parentheses that close apart
+========================
+
+((a) | b)
+x=$((a) | b) y=$(((c) + d))
+
+---
+
+(program
+  (subshell
+    (pipeline
+      (subshell
+        (command
+          (command_name
+            (word))))
+      (command
+        (command_name
+          (word)))))
+  (command
+    (variable_assignment
+      (variable_name)
+      (command_substitution
+        (pipeline
+          (subshell
+            (command
+              (command_name
+                (word))))
+          (command
+            (command_name
+              (word))))))
+    (variable_assignment
+      (variable_name)
+      (arithmetic_expansion
+        (binary_expression
+          (parenthesized_expression
+            (word))
+          (word))))))
+
+========================
+Names outside ASCII as keys and after a dollar
+========================
+
+flags[Åland]=1
+a $b[café] "$é"
+
+---
+
+(program
+  (variable_assignment
+    (subscript
+      (variable_name)
+      (word))
+    (word))
+  (command
+    (command_name
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (string
+      (string_content)
+      (string_content))))
+
+========================
+Arithmetic operands of numeric tests
+========================
+
+[[ $a -eq ((b+4)) && c -gt (( d )) ]]
+[[ $a = ((b|c)) ]]
+
+---
+
+(program
+  (test_command
+    (binary_expression
+      (binary_expression
+        (variable_ref
+          (simple_variable_name))
+        (test_operator)
+        (arithmetic_expansion
+          (binary_expression
+            (word)
+            (number))))
+      (binary_expression
+        (word)
+        (test_operator)
+        (arithmetic_expansion
+          (word)))))
+  (test_command
+    (binary_expression
+      (variable_ref
+        (simple_variable_name))
+      (test_operator)
+      (word))))
+
+========================
+Subscripts as text without evidence of arithmetic
+========================
+
+a $b[zle-line-init] $b[-R] $b[fg-$c] $b[$d/$e] $b[-] $b[7za] $b[1_2] $b[c_*_d] $b[!x] $b[x-1] $b[$c,$d] $b[1-x] ${b[x - y]} $b[-1,x] $b[-$c] $b[c[d]] $b[c[(i)d]+1]
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (concatenation
+        (word)
+        (variable_ref
+          (simple_variable_name))))
+    (variable_ref
+      (simple_variable_name)
+      (concatenation
+        (variable_ref
+          (simple_variable_name))
+        (word)
+        (variable_ref
+          (simple_variable_name))))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (concatenation
+        (variable_ref
+          (simple_variable_name))
+        (word)
+        (variable_ref
+          (simple_variable_name))))
+    (variable_ref
+      (simple_variable_name)
+      (binary_expression
+        (number)
+        (word)))
+    (expansion
+      (simple_variable_name)
+      (binary_expression
+        (word)
+        (word)))
+    (variable_ref
+      (simple_variable_name)
+      (unary_expression
+        (number))
+      (word))
+    (variable_ref
+      (simple_variable_name)
+      (unary_expression
+        (variable_ref
+          (simple_variable_name))))
+    (variable_ref
+      (simple_variable_name)
+      (subscript
+        (variable_name)
+        (word)))
+    (variable_ref
+      (simple_variable_name)
+      (binary_expression
+        (subscript
+          (variable_name)
+          (zsh_array_subscript_flags)
+          (word))
+        (number)))))
+
+========================
+Single quotes in patterns inside double quotes
+========================
+
+a "${b//'/'\''}" "${b//'$c'/d}" "${b%%'*}" "${b#'}'}"
+e
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (substitute_operator)
+          (word)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (substitute_operator)
+          (raw_string)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (pattern_operator)
+          (word))))
+    (string
+      (expansion
+        (expansion_pattern
+          (simple_variable_name)
+          (pattern_operator)
+          (word)))
+      (string_content)))
+  (command
+    (command_name
+      (word))))
+
+========================
+Underscores as delimiters and braces after an argument count
+========================
+
+a ${b:gs_x_y_} "$#{c}" ${b:_c}
+
+---
+
+(program
+  (command
+    (command_name
+      (word))
+    (expansion
+      (expansion_with_modifier
+        (simple_variable_name)
+        (expansion_modifier)))
+    (string
+      (variable_ref
+        (special_variable_name))
+      (string_content))
+    (expansion
+      (expansion_substring
+        (simple_variable_name)
+        (word)))))
+
+========================
+Constructs that end behind a blank, a quote or a line continuation
+========================
+
+a() { for b in {1..$(( c - 1 ))}; do d; done }
+b=" $c[1]["
+d="]e$f["g"]"
+if (( a )) { b } \
+else { c }
+g "$h:pull" "$h:t"
+
+---
+
+(program
+  (function_definition
+    (word)
+    (compound_statement
+      (for_statement
+        (simple_variable_name)
+        (concatenation
+          (word)
+          (word)
+          (arithmetic_expansion
+            (binary_expression
+              (word)
+              (number)))
+          (word))
+        (do_group
+          (command
+            (command_name
+              (word)))))))
+  (variable_assignment
+    (variable_name)
+    (string
+      (string_content)
+      (variable_ref
+        (simple_variable_name)
+        (number))
+      (string_content)))
+  (variable_assignment
+    (variable_name)
+    (string
+      (string_content)
+      (variable_ref
+        (simple_variable_name)
+        (string
+          (string_content)))))
+  (if_statement
+    (test_command
+      (word))
+    (compound_statement
+      (command
+        (command_name
+          (word)))
+      (else_clause
+        (command
+          (command_name
+            (word))))))
+  (command
+    (command_name
+      (word))
+    (string
+      (variable_ref
+        (simple_variable_name))
+      (string_content))
+    (string
+      (variable_ref
+        (simple_variable_name)
+        (expansion_modifier)))))
