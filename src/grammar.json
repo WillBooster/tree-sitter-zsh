@@ -4064,6 +4064,56 @@
               }
             ]
           }
+        },
+        {
+          "type": "PREC_RIGHT",
+          "value": 7,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "left",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_arithmetic_expression"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operator",
+                "content": {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_expansion"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_word_end"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "FIELD",
+                    "name": "right",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_arithmetic_expression"
+                    }
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -5954,11 +6004,50 @@
       ]
     },
     "arithmetic_base": {
-      "type": "TOKEN",
-      "content": {
-        "type": "PATTERN",
-        "value": "\\[##?[0-9]*(_[0-9]*)?\\]"
-      }
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PATTERN",
+            "value": "\\[##?[0-9]*(_[0-9]*)?\\]"
+          }
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "NONKEYWORD_TOKEN",
+                "content": {
+                  "type": "PATTERN",
+                  "value": "\\[#{0,2}"
+                }
+              },
+              "named": false,
+              "value": "["
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_expansion"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_word_end"
+                }
+              ]
+            },
+            {
+              "type": "STRING",
+              "value": "]"
+            }
+          ]
+        }
+      ]
     },
     "comment": {
       "type": "TOKEN",

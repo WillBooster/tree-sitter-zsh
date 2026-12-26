@@ -92,12 +92,14 @@ pin zsh-users/zsh 9f2a94f1a97441a55382926b33c4ffc47bb68d7a \
   Completion/Unix/Command/_openstack \
   Completion/Unix/Command/_zfs \
   Completion/Unix/Type/_canonical_paths \
+  Completion/Unix/Type/_path_files \
   Completion/Zsh/Command/_zstyle \
   Functions/Calendar/calendar_scandate \
   Functions/Example/cat \
   Functions/Misc/zmv \
   Functions/Misc/zrecompile \
   Functions/Zle/bracketed-paste-magic \
+  Functions/Zle/incarg \
   Functions/Zle/select-bracketed \
   Test/ztst.zsh
 pin naens/zwsh 58f4f2670ba499751c42a4bc79f16035677be36a \
@@ -145,6 +147,7 @@ pin urfave/gimme 5a8cac9b18448ea97ffcbbef989cdfdc2f3efa3e \
   gimme
 pin zdharma-continuum/zinit 2cfdb49d2acd74d5c1f7f57e69974d881784b5ec \
   zi-browse-symbol \
+  zinit.zsh \
   zinit-autoload.zsh \
   zinit-install.zsh
 

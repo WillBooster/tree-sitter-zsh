@@ -611,6 +611,16 @@ module.exports = grammar({
               field('right', $._arithmetic_expression)
             )
           )
+        ),
+        // Zsh reads the operators after it expands the text, so an expansion can hold one: `(( $a $operator $b ))` or
+        // `(( $a $rest ))`.
+        prec.right(
+          PREC.ADD,
+          seq(
+            field('left', $._arithmetic_expression),
+            field('operator', endedWord($._expansion)),
+            optional(field('right', $._arithmetic_expression))
+          )
         )
       ),
 
@@ -883,7 +893,11 @@ module.exports = grammar({
         seq(alias(sym('_bracket_arithmetic_start'), '$['), $._arithmetic_list, alias(sym('_subscript_end'), ']'))
       ),
 
-    arithmetic_base: () => token(/\[##?[0-9]*(_[0-9]*)?\]/),
+    arithmetic_base: ($) =>
+      choice(
+        token(/\[##?[0-9]*(_[0-9]*)?\]/),
+        seq(alias(token.nonkeyword(/\[#{0,2}/), '['), endedWord($._expansion), ']')
+      ),
 
     comment: () => token(prec(-10, /#[^\r\n]*/)),
   },

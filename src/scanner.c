@@ -1014,7 +1014,7 @@ static bool skip_subscript_part(TSLexer *lexer, uint32_t *length) {
 // key. Text is arithmetic only with evidence, which is a blank, a number at the
 // start, an expansion behind a leading minus or a name with its own subscript,
 // and only if all of it can be operands and operators.
-static Subscript read_subscript(TSLexer *lexer, bool in_string) {
+static Subscript read_subscript(TSLexer *lexer, Context context) {
     int32_t first = lexer->lookahead;
     if (first == '(') { // flags or arithmetic
         advance(lexer);
@@ -1030,7 +1030,7 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
     bool is_arithmetic = is_digit(first);
     for (uint32_t length = 0; length < LOOKAHEAD_LIMIT; length++) {
         int32_t c = lexer->lookahead;
-        if (lexer->eof(lexer) || c == '\n')
+        if (lexer->eof(lexer) || (c == '\n' && context != CTX_PARAMETER))
             return UNCLOSED_SUBSCRIPT;
         if (c == ']') {
             return first == ']' || (is_arithmetic && last != OPERATOR)
@@ -1038,7 +1038,7 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
                        : TEXT_SUBSCRIPT;
         }
         bool is_blank_before = after_blank;
-        after_blank = is_blank(c);
+        after_blank = is_space(c);
         if (after_blank) {
             is_arithmetic = true;
             advance(lexer);
@@ -1068,7 +1068,7 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
             }
             if (c == '$')
                 advance(lexer);
-            if (c == '"' && in_string) {
+            if (c == '"' && context == CTX_STRING) {
                 // This quote ends the string. The bracket can close behind it
                 // only in the same word, as in "$a["key"]".
                 advance(lexer);
@@ -1117,7 +1117,7 @@ static Subscript read_subscript(TSLexer *lexer, bool in_string) {
 static bool scan_subscript_start(Scanner *scanner, TSLexer *lexer) {
     lexer->mark_end(lexer);
     advance(lexer);
-    Subscript subscript = read_subscript(lexer, current(scanner) == CTX_STRING);
+    Subscript subscript = read_subscript(lexer, current(scanner));
     if (subscript == UNCLOSED_SUBSCRIPT)
         return false;
     bool is_text = subscript == TEXT_SUBSCRIPT;
