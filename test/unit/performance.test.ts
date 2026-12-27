@@ -52,8 +52,7 @@ function parseCpuTime(script: string, incomplete: boolean): number {
   let parses = 0;
   let elapsed = 0;
   let errors = 0;
-  // Linux thread CPU accounting can advance in millisecond steps. Batch short parses so the fastest
-  // sample cannot win by falling between accounting updates and distort the growth ratio.
+  // A single short parse can fall between Linux thread CPU clock ticks and skew the ratio for this pair.
   do {
     const tree = parse(script);
     if (!incomplete && tree.rootNode.hasError) errors++;
