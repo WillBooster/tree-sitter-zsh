@@ -2004,14 +2004,17 @@ bool tree_sitter_zsh_external_scanner_scan(void *payload, TSLexer *lexer,
            scan(scanner, lexer, valid_symbols);
 }
 
+// Contexts fit below the high bit. Only here-documents need a header.
+enum { HEREDOC_HEADER = 0x80 };
+
 unsigned tree_sitter_zsh_external_scanner_serialize(void *payload,
                                                     char *buffer) {
     Scanner *scanner = payload;
-    if (scanner->contexts.size == 0 && scanner->heredocs.size == 0)
-        return 0;
     unsigned size = 0;
-    buffer[size++] = (char)scanner->at_heredoc_line_start;
-    buffer[size++] = (char)scanner->contexts.size;
+    if (scanner->heredocs.size) {
+        buffer[size++] = (char)(HEREDOC_HEADER | scanner->at_heredoc_line_start);
+        buffer[size++] = (char)scanner->contexts.size;
+    }
     if (scanner->contexts.size) {
         memcpy(buffer + size, scanner->contexts.contents,
                scanner->contexts.size);
@@ -2041,8 +2044,11 @@ void tree_sitter_zsh_external_scanner_deserialize(void *payload,
     if (length == 0)
         return;
     unsigned size = 0;
-    scanner->at_heredoc_line_start = buffer[size++];
-    uint32_t count = (uint8_t)buffer[size++];
+    uint32_t count = length;
+    if ((uint8_t)buffer[0] & HEREDOC_HEADER) {
+        scanner->at_heredoc_line_start = buffer[size++] & 1;
+        count = (uint8_t)buffer[size++];
+    }
     if (count) {
         array_reserve(&scanner->contexts, count);
         memcpy(scanner->contexts.contents, buffer + size, count);

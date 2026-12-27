@@ -5989,7 +5989,21 @@
       "name": "__error_recovery"
     }
   ],
-  "inline": [],
+  "inline": [
+    "_terminator",
+    "_if_end",
+    "_case_pattern",
+    "_case_termination",
+    "_parenthesized_function_rest",
+    "_redirect",
+    "_arithmetic_operand",
+    "_arithmetic_part",
+    "_quoted_or_expansion",
+    "_expansion",
+    "_range_bound",
+    "_operand_part",
+    "_parameter"
+  ],
   "supertypes": [],
   "mergeable_externals": [
     "_concat",

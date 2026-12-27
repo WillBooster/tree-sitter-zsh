@@ -32,15 +32,18 @@ test.each([
 ])('parses large %s inputs with proportional growth', { timeout: 60_000 }, (_, script, incomplete = false) => {
   const small = script(4000);
   const large = script(40_000);
+  parseCpuTime(small, incomplete);
   parseCpuTime(large, incomplete);
-  parseCpuTime(large, incomplete);
-  let smallFastest = Infinity;
-  let largeFastest = Infinity;
-  for (let run = 0; run < 5; run++) {
-    smallFastest = Math.min(smallFastest, parseCpuTime(small, incomplete));
-    largeFastest = Math.min(largeFastest, parseCpuTime(large, incomplete));
+  const samples = [];
+  let passing = 0;
+  for (let run = 0; run < 5 && passing < 3; run++) {
+    const smallTime = parseCpuTime(small, incomplete);
+    const largeTime = parseCpuTime(large, incomplete);
+    const ratio = largeTime / smallTime;
+    samples.push({ smallTime, largeTime, ratio });
+    if (ratio < 18) passing++;
   }
-  expect(largeFastest / smallFastest).toBeLessThan(18);
+  expect(passing, `parse CPU microseconds: ${JSON.stringify(samples)}`).toBe(3);
 });
 
 function parseCpuTime(script: string, incomplete: boolean): number {
@@ -48,8 +51,7 @@ function parseCpuTime(script: string, incomplete: boolean): number {
   let parses = 0;
   let elapsed = 0;
   let errors = 0;
-  // Linux thread CPU accounting can advance in millisecond steps. Batch short parses so the fastest
-  // sample cannot win by falling between accounting updates and distort the growth ratio.
+  // A single short parse can fall between Linux thread CPU clock ticks and skew the ratio for this pair.
   do {
     const tree = parse(script);
     if (!incomplete && tree.rootNode.hasError) errors++;

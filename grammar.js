@@ -65,6 +65,22 @@ const ARITHMETIC_OPERATORS = [
 module.exports = grammar({
   name: 'zsh',
 
+  inline: ($) => [
+    $._terminator,
+    $._if_end,
+    $._case_pattern,
+    $._case_termination,
+    $._parenthesized_function_rest,
+    $._redirect,
+    $._arithmetic_operand,
+    $._arithmetic_part,
+    $._quoted_or_expansion,
+    $._expansion,
+    $._range_bound,
+    $._operand_part,
+    $._parameter,
+  ],
+
   // Keep this list in the same order as enum TokenType in src/scanner.c.
   externals: () => [
     sym('_concat'),
