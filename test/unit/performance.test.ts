@@ -36,7 +36,6 @@ test.each([
   parseCpuTime(large, incomplete);
   const samples = [];
   let passing = 0;
-  // Time each pair back to back because independent minima can mix Wasm compilation tiers.
   for (let run = 0; run < 5 && passing < 3; run++) {
     const smallTime = parseCpuTime(small, incomplete);
     const largeTime = parseCpuTime(large, incomplete);
