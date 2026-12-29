@@ -32,8 +32,8 @@ test.each([
 ])('parses large %s inputs with proportional growth', { timeout: 60_000 }, (_, script, incomplete = false) => {
   const small = script(4000);
   const large = script(40_000);
-  parseCpuTime(small, incomplete);
-  parseCpuTime(large, incomplete);
+  parseCpuTime(small, incomplete, 0);
+  parseCpuTime(large, incomplete, 0);
   const samples = [];
   let passing = 0;
   for (let run = 0; run < 5 && passing < 3; run++) {
@@ -46,7 +46,7 @@ test.each([
   expect(passing, `parse CPU microseconds: ${JSON.stringify(samples)}`).toBe(3);
 });
 
-function parseCpuTime(script: string, incomplete: boolean): number {
+function parseCpuTime(script: string, incomplete: boolean, minimumMicros = 50_000): number {
   const start = process.threadCpuUsage();
   let parses = 0;
   let elapsed = 0;
@@ -59,7 +59,7 @@ function parseCpuTime(script: string, incomplete: boolean): number {
     parses++;
     const { system, user } = process.threadCpuUsage(start);
     elapsed = system + user;
-  } while (elapsed < 50_000);
+  } while (elapsed < minimumMicros);
   expect(errors).toBe(0);
   return elapsed / parses;
 }
