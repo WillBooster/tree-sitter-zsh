@@ -2178,7 +2178,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_redirect_operator"
+              "name": "redirect_operator"
             },
             {
               "type": "FIELD",
@@ -2200,74 +2200,77 @@
         }
       ]
     },
-    "_redirect_operator": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "<"
-        },
-        {
-          "type": "STRING",
-          "value": ">"
-        },
-        {
-          "type": "STRING",
-          "value": ">>"
-        },
-        {
-          "type": "STRING",
-          "value": "&>"
-        },
-        {
-          "type": "STRING",
-          "value": "&>>"
-        },
-        {
-          "type": "STRING",
-          "value": "<&"
-        },
-        {
-          "type": "STRING",
-          "value": ">&"
-        },
-        {
-          "type": "STRING",
-          "value": ">|"
-        },
-        {
-          "type": "STRING",
-          "value": "<>"
-        },
-        {
-          "type": "STRING",
-          "value": ">!"
-        },
-        {
-          "type": "STRING",
-          "value": ">>|"
-        },
-        {
-          "type": "STRING",
-          "value": ">>!"
-        },
-        {
-          "type": "STRING",
-          "value": "&>|"
-        },
-        {
-          "type": "STRING",
-          "value": "&>!"
-        },
-        {
-          "type": "STRING",
-          "value": "&>>|"
-        },
-        {
-          "type": "STRING",
-          "value": "&>>!"
-        }
-      ]
+    "redirect_operator": {
+      "type": "NONKEYWORD_TOKEN",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "<"
+          },
+          {
+            "type": "STRING",
+            "value": ">"
+          },
+          {
+            "type": "STRING",
+            "value": ">>"
+          },
+          {
+            "type": "STRING",
+            "value": "&>"
+          },
+          {
+            "type": "STRING",
+            "value": "&>>"
+          },
+          {
+            "type": "STRING",
+            "value": "<&"
+          },
+          {
+            "type": "STRING",
+            "value": ">&"
+          },
+          {
+            "type": "STRING",
+            "value": ">|"
+          },
+          {
+            "type": "STRING",
+            "value": "<>"
+          },
+          {
+            "type": "STRING",
+            "value": ">!"
+          },
+          {
+            "type": "STRING",
+            "value": ">>|"
+          },
+          {
+            "type": "STRING",
+            "value": ">>!"
+          },
+          {
+            "type": "STRING",
+            "value": "&>|"
+          },
+          {
+            "type": "STRING",
+            "value": "&>!"
+          },
+          {
+            "type": "STRING",
+            "value": "&>>|"
+          },
+          {
+            "type": "STRING",
+            "value": "&>>!"
+          }
+        ]
+      }
     },
     "herestring_redirect": {
       "type": "SEQ",

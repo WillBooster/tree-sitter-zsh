@@ -3680,6 +3680,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "redirect_operator",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -7478,30 +7488,6 @@
     "named": false
   },
   {
-    "type": "&>",
-    "named": false
-  },
-  {
-    "type": "&>!",
-    "named": false
-  },
-  {
-    "type": "&>>",
-    "named": false
-  },
-  {
-    "type": "&>>!",
-    "named": false
-  },
-  {
-    "type": "&>>|",
-    "named": false
-  },
-  {
-    "type": "&>|",
-    "named": false
-  },
-  {
     "type": "&|",
     "named": false
   },
@@ -7542,14 +7528,6 @@
     "named": false
   },
   {
-    "type": "<",
-    "named": false
-  },
-  {
-    "type": "<&",
-    "named": false
-  },
-  {
     "type": "<&-",
     "named": false
   },
@@ -7566,39 +7544,7 @@
     "named": false
   },
   {
-    "type": "<>",
-    "named": false
-  },
-  {
-    "type": ">",
-    "named": false
-  },
-  {
-    "type": ">!",
-    "named": false
-  },
-  {
-    "type": ">&",
-    "named": false
-  },
-  {
     "type": ">&-",
-    "named": false
-  },
-  {
-    "type": ">>",
-    "named": false
-  },
-  {
-    "type": ">>!",
-    "named": false
-  },
-  {
-    "type": ">>|",
-    "named": false
-  },
-  {
-    "type": ">|",
     "named": false
   },
   {
@@ -7793,6 +7739,10 @@
   {
     "type": "readonly",
     "named": false
+  },
+  {
+    "type": "redirect_operator",
+    "named": true
   },
   {
     "type": "repeat",
