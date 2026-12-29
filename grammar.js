@@ -459,10 +459,12 @@ module.exports = grammar({
 
     file_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), $._file_redirect_target),
 
-    _file_redirect_target: ($) => choice(seq($._redirect_operator, field('destination', $._ended_word)), '<&-', '>&-'),
+    _file_redirect_target: ($) => choice(seq($.redirect_operator, field('destination', $._ended_word)), '<&-', '>&-'),
 
-    _redirect_operator: () =>
-      choice('<', '>', '>>', '&>', '&>>', '<&', '>&', '>|', '<>', '>!', '>>|', '>>!', '&>|', '&>!', '&>>|', '&>>!'),
+    redirect_operator: () =>
+      token.nonkeyword(
+        choice('<', '>', '>>', '&>', '&>>', '<&', '>&', '>|', '<>', '>!', '>>|', '>>!', '&>|', '&>!', '&>>|', '&>>!')
+      ),
 
     herestring_redirect: ($) => seq(optional(field('descriptor', sym('file_descriptor'))), '<<<', $._ended_word),
 
