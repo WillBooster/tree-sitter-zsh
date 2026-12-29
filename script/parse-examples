@@ -33,7 +33,7 @@ pin() {
     if (( $# > 1 )); then
       # Otherwise cat-file makes a separate network request for each missing blob.
       git -C "$cache" rev-parse "${@/#/$commit:}" > "$work/blobs"
-      git -C "$cache" fetch -q --no-tags --no-write-fetch-head --stdin origin < "$work/blobs"
+      xargs git -C "$cache" fetch -q --no-tags origin < "$work/blobs"
     fi
   fi
   for file in "$@"; do
