@@ -23,7 +23,6 @@ checkout() {
   git -C "$cache" archive "$commit" | tar -x -C "$target"
 }
 
-# Exports only the given files and lists them for parsing. The partial fetch skips all other files of the repository.
 pin() {
   local repo=$1 commit=$2 cache=.tmp/pinned/$1 target=$work/${1#*/} file
   shift 2
@@ -31,6 +30,11 @@ pin() {
     git init -q --bare "$cache"
     git -C "$cache" config remote.origin.url "https://github.com/$repo.git"
     git -C "$cache" fetch -q --depth=1 --filter=blob:none origin "$commit"
+    if (( $# > 1 )); then
+      # Otherwise cat-file makes a separate network request for each missing blob.
+      git -C "$cache" ls-tree --object-only "$commit" -- "$@" > "$work/blobs"
+      git -C "$cache" fetch -q --no-tags --no-write-fetch-head --stdin origin < "$work/blobs"
+    fi
   fi
   for file in "$@"; do
     mkdir -p "$(dirname "$target/$file")"
