@@ -2323,6 +2323,38 @@ echo $(( $a $rest )) $(( [$base] a ))
       (word))))
 
 ========================
+Nested if with an empty body before the enclosing fi
+========================
+
+if ready; then run; else
+  if check && report
+  finish
+fi
+
+---
+
+(program
+  (if_statement
+    condition: (command
+      name: (command_name
+        (word)))
+    (command
+      name: (command_name
+        (word)))
+    (else_clause
+      (if_statement
+        condition: (list
+          (command
+            name: (command_name
+              (word)))
+          (command
+            name: (command_name
+              (word))))
+        condition: (command
+          name: (command_name
+            (word)))))))
+
+========================
 Subscripts of expansions over several lines
 ========================
 

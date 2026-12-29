@@ -363,7 +363,11 @@ module.exports = grammar({
         )
       ),
 
-    _then: ($) => seq('then', optional($._statements)),
+    _then: ($) => seq('then', optional($._if_branch)),
+
+    _if_branch: ($) => choice($._statements, seq(optional($._statements), alias($._bodyless_if, $.if_statement))),
+
+    _bodyless_if: ($) => seq('if', field('condition', $._statements)),
 
     _if_end: ($) => seq(repeat($.elif_clause), optional($.else_clause), 'fi'),
 
@@ -377,7 +381,7 @@ module.exports = grammar({
 
     elif_clause: ($) => seq('elif', $._statements, $._then),
 
-    else_clause: ($) => seq('else', optional($._statements)),
+    else_clause: ($) => seq('else', optional($._if_branch)),
 
     case_statement: ($) =>
       seq(

@@ -1391,12 +1391,64 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_statements"
+              "name": "_if_branch"
             },
             {
               "type": "BLANK"
             }
           ]
+        }
+      ]
+    },
+    "_if_branch": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_statements"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_statements"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_bodyless_if"
+              },
+              "named": true,
+              "value": "if_statement"
+            }
+          ]
+        }
+      ]
+    },
+    "_bodyless_if": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "if"
+        },
+        {
+          "type": "FIELD",
+          "name": "condition",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_statements"
+          }
         }
       ]
     },
@@ -1508,7 +1560,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_statements"
+              "name": "_if_branch"
             },
             {
               "type": "BLANK"
