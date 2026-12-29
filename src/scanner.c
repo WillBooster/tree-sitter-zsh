@@ -173,6 +173,26 @@ static inline bool starts_name(TSLexer *lexer) {
 
 static inline bool is_blank(int32_t c) { return c == ' ' || c == '\t'; }
 
+static void advance_blanks(TSLexer *lexer) {
+    while (is_blank(lexer->lookahead))
+        advance(lexer);
+}
+
+static void advance_digits(TSLexer *lexer) {
+    while (is_digit(lexer->lookahead))
+        advance(lexer);
+}
+
+static void advance_name(TSLexer *lexer) {
+    while (is_name_character(lexer->lookahead))
+        advance(lexer);
+}
+
+static void skip_spaces(TSLexer *lexer) {
+    while (is_space(lexer->lookahead))
+        skip(lexer);
+}
+
 static inline bool ends_word(TSLexer *lexer) {
     return lexer->eof(lexer) || is_space(lexer->lookahead) ||
            is_one_of(lexer->lookahead, ";&|<>()");
@@ -597,8 +617,7 @@ static bool scan_private(TSLexer *lexer) {
     lexer->result_symbol = PRIVATE;
     bool has_name = false;
     while (is_blank(lexer->lookahead)) {
-        while (is_blank(lexer->lookahead))
-            advance(lexer);
+        advance_blanks(lexer);
         bool is_option =
             !has_name && (lexer->lookahead == '-' || lexer->lookahead == '+');
         if (is_option) {
@@ -608,8 +627,7 @@ static bool scan_private(TSLexer *lexer) {
         } else {
             break;
         }
-        while (is_name_character(lexer->lookahead))
-            advance(lexer);
+        advance_name(lexer);
         if (!is_option && is_one_of(lexer->lookahead, "=+["))
             return true;
     }
@@ -645,8 +663,7 @@ static bool precedes_function_parentheses(TSLexer *lexer, const Name *name) {
     if (lexer->lookahead != '(')
         return false;
     advance(lexer);
-    while (is_blank(lexer->lookahead))
-        advance(lexer);
+    advance_blanks(lexer);
     return lexer->lookahead == ')';
 }
 
@@ -711,8 +728,7 @@ static bool scan_newline(Scanner *scanner, TSLexer *lexer,
     lexer->mark_end(lexer);
     lexer->result_symbol = NEWLINE;
     if (c == '\n') {
-        while (is_space(lexer->lookahead))
-            skip(lexer);
+        skip_spaces(lexer);
         lexer->mark_end(lexer);
         if (valid_symbols[IN_AFTER_NEWLINE] && lexer->lookahead == 'i') {
             Name name = read_name(lexer);
@@ -1226,8 +1242,11 @@ static bool scan_expansion_operator(Scanner *scanner, TSLexer *lexer,
 
 /* ---------------------------------- Text ---------------------------------- */
 
+static bool ends_subscript_pattern(TSLexer *lexer);
+
 // Whether the text of the operand or word that `context` holds ends here. The
 // caller has marked the end of the token, because this can read ahead.
+// code-gauge-allow functionNcss -- keep the delimiters for each operand context in one switch
 static bool ends_operand(Scanner *scanner, TSLexer *lexer, Context context) {
     int32_t c = lexer->lookahead;
     if (lexer->eof(lexer))
@@ -1249,16 +1268,7 @@ static bool ends_operand(Scanner *scanner, TSLexer *lexer, Context context) {
     case CTX_SUBSCRIPT_TEXT:
         return c == ']';
     case CTX_SUBSCRIPT_PATTERN:
-        // `(r)a,3` is a range of an array, `(I)a,*` one pattern for the keys of
-        // an associative array.
-        if (c == ',') {
-            advance(lexer);
-            if (lexer->lookahead == '-')
-                advance(lexer);
-            return is_name_character(lexer->lookahead) ||
-                   is_one_of(lexer->lookahead, "$(");
-        }
-        return c == ']';
+        return ends_subscript_pattern(lexer);
     case CTX_TEST_PATTERN:
         // `a|b` is a pattern, `a || b` two conditions.
         if (c == '|') {
@@ -1271,12 +1281,25 @@ static bool ends_operand(Scanner *scanner, TSLexer *lexer, Context context) {
     case CTX_CASE_PATTERN:
         // Inside the optional parentheses, blanks can separate the words of a
         // pattern: `(a b | c)`.
-        while (is_blank(lexer->lookahead))
-            advance(lexer);
+        advance_blanks(lexer);
         return lexer->eof(lexer) || is_one_of(lexer->lookahead, ")|;\r\n");
     default:
         return ends_word(lexer);
     }
+}
+
+static bool ends_subscript_pattern(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    // `(r)a,3` is a range of an array, `(I)a,*` one pattern for the keys of
+    // an associative array.
+    if (c == ',') {
+        advance(lexer);
+        if (lexer->lookahead == '-')
+            advance(lexer);
+        return is_name_character(lexer->lookahead) ||
+               is_one_of(lexer->lookahead, "$(");
+    }
+    return c == ']';
 }
 
 // The construct around these operands has no end token of its own, or allows
@@ -1387,20 +1410,19 @@ static bool scan_text(Scanner *scanner, TSLexer *lexer, bool consumed) {
 
 // With the lexer behind the `<` of `<1-9>`, whose numbers are optional.
 static bool skip_numeric_range(TSLexer *lexer) {
-    while (is_digit(lexer->lookahead))
-        advance(lexer);
+    advance_digits(lexer);
     if (lexer->lookahead != '-')
         return false;
     advance(lexer);
-    while (is_digit(lexer->lookahead))
-        advance(lexer);
+    advance_digits(lexer);
     if (lexer->lookahead != '>')
         return false;
     advance(lexer);
     return true;
 }
 
-// After a part of a word in a command.
+static bool finish_escape_boundary(TSLexer *lexer, Context top);
+
 static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
     Context top = current(scanner);
     int32_t c = lexer->lookahead;
@@ -1410,8 +1432,7 @@ static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
     case '(':
         // `()` after a name defines a function
         advance(lexer);
-        while (is_blank(lexer->lookahead))
-            advance(lexer);
+        advance_blanks(lexer);
         return finish(lexer, lexer->lookahead == ')' ? WORD_END : CONCAT);
     case '<':
         // `<1-9>` is a part, unlike a redirection
@@ -1425,21 +1446,25 @@ static bool finish_word_boundary(Scanner *scanner, TSLexer *lexer) {
                                  ? WORD_END
                                  : CONCAT);
     case '\\':
-        // A continued line joins the word unless a blank follows.
-        advance(lexer);
-        if (lexer->lookahead == '\r')
-            advance(lexer);
-        if (lexer->lookahead != '\n')
-            return finish(lexer, CONCAT);
-        advance(lexer);
-        if (ends_word(lexer) || lexer->lookahead == '\\' ||
-            (top == CTX_BLOCK && lexer->lookahead == '}')) {
-            return finish(lexer, WORD_END);
-        }
-        return finish_here(lexer, CONCAT);
+        return finish_escape_boundary(lexer, top);
     default:
         return finish(lexer, ends_word(lexer) ? WORD_END : CONCAT);
     }
+}
+
+static bool finish_escape_boundary(TSLexer *lexer, Context top) {
+    // A continued line joins the word unless a blank follows.
+    advance(lexer);
+    if (lexer->lookahead == '\r')
+        advance(lexer);
+    if (lexer->lookahead != '\n')
+        return finish(lexer, CONCAT);
+    advance(lexer);
+    if (ends_word(lexer) || lexer->lookahead == '\\' ||
+        (top == CTX_BLOCK && lexer->lookahead == '}')) {
+        return finish(lexer, WORD_END);
+    }
+    return finish_here(lexer, CONCAT);
 }
 
 // After a part of a word or operand: whether another part follows directly.
@@ -1535,8 +1560,7 @@ static bool skip_range_bound(TSLexer *lexer) {
         advance(lexer);
     if (!is_digit(lexer->lookahead))
         return false;
-    while (is_digit(lexer->lookahead))
-        advance(lexer);
+    advance_digits(lexer);
     return true;
 }
 
@@ -1551,8 +1575,7 @@ static bool ends_range_bound(TSLexer *lexer, const Name *name) {
 static bool scan_descriptor_variable_end(TSLexer *lexer) {
     advance(lexer);
     lexer->mark_end(lexer);
-    while (is_blank(lexer->lookahead))
-        advance(lexer);
+    advance_blanks(lexer);
     return is_one_of(lexer->lookahead, "<>") && finish(lexer, FILE_DESCRIPTOR);
 }
 
@@ -1596,29 +1619,14 @@ static bool scan_brace(Scanner *scanner, TSLexer *lexer,
     return finish(lexer, WORD_BRACE_START);
 }
 
+static bool scan_dash_operator(TSLexer *lexer, const bool *valid_symbols);
+
 static bool scan_test_operator(Scanner *scanner, TSLexer *lexer,
                                const bool *valid_symbols) {
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '-') {
-        Name name = read_name(lexer);
-        if (name.length == 0 || !ends_word(lexer))
-            return false;
-        lexer->mark_end(lexer);
-        if (valid_symbols[TEST_LOGICAL_OPERATOR] &&
-            (name_equals(&name, "a") || name_equals(&name, "o"))) {
-            return finish(lexer, TEST_LOGICAL_OPERATOR);
-        }
-        // `-eq ((a + 1))`
-        while (is_blank(lexer->lookahead))
-            advance(lexer);
-        if (valid_symbols[TEST_ARITHMETIC_OPERATOR] &&
-            lexer->lookahead == '(') {
-            advance(lexer);
-            if (scan_double_parenthesis(lexer))
-                return finish(lexer, TEST_ARITHMETIC_OPERATOR);
-        }
-        return finish(lexer, TEST_OPERATOR);
+        return scan_dash_operator(lexer, valid_symbols);
     }
     if (!valid_symbols[TEST_PATTERN_OPERATOR])
         return false;
@@ -1633,6 +1641,26 @@ static bool scan_test_operator(Scanner *scanner, TSLexer *lexer,
     }
     return finish_operator(scanner, lexer, TEST_PATTERN_OPERATOR,
                            CTX_TEST_PATTERN);
+}
+
+static bool scan_dash_operator(TSLexer *lexer, const bool *valid_symbols) {
+    Name name = read_name(lexer);
+    if (name.length == 0 || !ends_word(lexer))
+        return false;
+    lexer->mark_end(lexer);
+    if (valid_symbols[TEST_LOGICAL_OPERATOR] &&
+        (name_equals(&name, "a") || name_equals(&name, "o"))) {
+        return finish(lexer, TEST_LOGICAL_OPERATOR);
+    }
+    // `-eq ((a + 1))`
+    advance_blanks(lexer);
+    if (valid_symbols[TEST_ARITHMETIC_OPERATOR] &&
+        lexer->lookahead == '(') {
+        advance(lexer);
+        if (scan_double_parenthesis(lexer))
+            return finish(lexer, TEST_ARITHMETIC_OPERATOR);
+    }
+    return finish(lexer, TEST_OPERATOR);
 }
 
 static bool scan_string_start(Scanner *scanner, TSLexer *lexer) {
@@ -1681,10 +1709,13 @@ static bool scan_operand(Scanner *scanner, TSLexer *lexer,
     }
 }
 
+static bool scan_character_code(TSLexer *lexer);
+
+// code-gauge-allow functionNcss -- the cases pair each arithmetic token with its scanner action
+// code-gauge-allow functionCognitiveComplexity -- each case checks a different valid symbol before consuming input
 static bool scan_arithmetic(Scanner *scanner, TSLexer *lexer,
                             const bool *valid_symbols) {
-    while (is_space(lexer->lookahead))
-        skip(lexer);
+    skip_spaces(lexer);
     if (!skip_blanks(lexer, valid_symbols))
         return false;
     int32_t c = lexer->lookahead;
@@ -1718,24 +1749,8 @@ static bool scan_arithmetic(Scanner *scanner, TSLexer *lexer,
     case '(':
         return valid_symbols[SUBSCRIPT_FLAGS] &&
                scan_subscript_flags(scanner, lexer, valid_symbols);
-    case '#': {
-        if (!valid_symbols[CHARACTER_CODE])
-            return false;
-        advance(lexer);
-        // `##a` is the code of a character, `#name` the code of the first
-        // character of a parameter, and `#` the number of arguments.
-        if (lexer->lookahead == '#') {
-            advance(lexer);
-            if (lexer->lookahead == '\\')
-                advance(lexer);
-            if (lexer->lookahead != '$' && !lexer->eof(lexer))
-                advance(lexer);
-        } else {
-            while (is_name_character(lexer->lookahead))
-                advance(lexer);
-        }
-        return finish_here(lexer, CHARACTER_CODE);
-    }
+    case '#':
+        return valid_symbols[CHARACTER_CODE] && scan_character_code(lexer);
     case '"':
         return valid_symbols[STRING_START] && scan_string_start(scanner, lexer);
     case '`':
@@ -1747,6 +1762,22 @@ static bool scan_arithmetic(Scanner *scanner, TSLexer *lexer,
     default:
         return false;
     }
+}
+
+static bool scan_character_code(TSLexer *lexer) {
+    advance(lexer);
+    // `##a` is the code of a character, `#name` the code of the first
+    // character of a parameter, and `#` the number of arguments.
+    if (lexer->lookahead == '#') {
+        advance(lexer);
+        if (lexer->lookahead == '\\')
+            advance(lexer);
+        if (lexer->lookahead != '$' && !lexer->eof(lexer))
+            advance(lexer);
+    } else {
+        advance_name(lexer);
+    }
+    return finish_here(lexer, CHARACTER_CODE);
 }
 
 static bool scan_word_or_statement(Scanner *scanner, TSLexer *lexer,
@@ -1949,8 +1980,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[EXPANSION_END] || valid_symbols[SUBSTITUTE_SEPARATOR] ||
         valid_symbols[SUBSTRING_OPERATOR] || valid_symbols[DEFAULT_OPERATOR]) {
         if (top == CTX_SUBSTRING) {
-            while (is_space(lexer->lookahead))
-                skip(lexer);
+            skip_spaces(lexer);
         }
         if (scan_expansion_operator(scanner, lexer, valid_symbols))
             return true;
