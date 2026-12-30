@@ -5,8 +5,8 @@ const BrowserTests = 'test/unit/**/*.browser.test.ts';
 
 export default defineConfig({
   test: {
-    // tsconfig.json declares the `vitest/globals` types, so the runner must provide those globals.
     globals: true,
+    maxWorkers: 2,
     projects: [
       {
         extends: true,
@@ -17,8 +17,6 @@ export default defineConfig({
           globalSetup: 'test/helpers/installCli.ts',
           include: ['test/unit/**/*.test.ts'],
           exclude: [BrowserTests],
-          // Several tests run the tree-sitter CLI, which builds the parser into one cache in this checkout.
-          fileParallelism: false,
         },
       },
       {
